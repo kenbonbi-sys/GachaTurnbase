@@ -1,0 +1,6 @@
+{
+  "sasuke": { "baseStats": { "hp": 900, "atk": 120, "def": 50, "spd": 110 }, "spriteVersion": 0 },
+  "itachi": { "baseStats": { "hp": 850, "atk": 110, "def": 55, "spd": 115 }, "spriteVersion": 0 },
+  "madara": { "baseStats": { "hp": 1300, "atk": 125, "def": 80, "spd": 100 }, "spriteVersion": 0 },
+  "kaguya": { "baseStats": { "hp": 1100, "atk": 130, "def": 60, "spd": 105 }, "spriteVersion": 0 }
+}

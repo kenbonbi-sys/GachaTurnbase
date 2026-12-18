@@ -9,6 +9,8 @@ const NAV = [
   { href: "/gacha", label: "Summon" },
   { href: "/roster", label: "Collection" },
   { href: "/battle", label: "Battle" },
+  // The admin page only works with `npm run dev`, so the link is hidden in production.
+  ...(process.env.NODE_ENV === "development" ? [{ href: "/admin", label: "Admin" }] : []),
 ];
 
 export function TopBar() {

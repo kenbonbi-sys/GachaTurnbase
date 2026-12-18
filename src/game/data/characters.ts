@@ -1,4 +1,6 @@
 import type { CharacterDef } from "../types";
+import overrides from "./character-overrides.json";
+import { parseSpriteVersion, parseStats } from "./character-overrides";
 
 // MVP mock roster. Combat kits live in code; id + rarity are mirrored in the
 // `characters` table (supabase/seed.sql) so the gacha can run server-side.
@@ -138,6 +140,16 @@ export const CHARACTERS: Record<string, CharacterDef> = {
     },
   },
 };
+
+// Apply admin edits (character-overrides.json). Stats above are the defaults: an
+// override is only used when it is valid, so a broken JSON entry cannot break battles.
+for (const [id, c] of Object.entries(CHARACTERS)) {
+  const o = (overrides as Record<string, unknown>)[id] as Record<string, unknown> | undefined;
+  const stats = parseStats(o?.baseStats);
+  if (stats) c.baseStats = stats;
+  const v = parseSpriteVersion(o?.spriteVersion);
+  c.sprite = `/sprites/${id}.png${v > 0 ? `?v=${v}` : ""}`;
+}
 
 export const CHARACTER_LIST = Object.values(CHARACTERS);
 
