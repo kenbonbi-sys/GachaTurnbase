@@ -19,7 +19,7 @@ export default function Home() {
       </div>
 
       <div className="flex flex-wrap justify-center gap-6">
-        <Link href="/battle" className="pixel-btn crimson">
+        <Link href="/battle" className="pixel-btn blue">
           ▶ Battle
         </Link>
         <Link href="/gacha" className="pixel-btn gold">

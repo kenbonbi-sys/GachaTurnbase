@@ -96,6 +96,10 @@ body {
     background: var(--color-crimson);
     color: var(--color-text);
   }
+  .pixel-btn.blue {
+    background: #3b82f6;
+    color: var(--color-text);
+  }
 
   .pixel-title {
     font-family: var(--font-pixel);
