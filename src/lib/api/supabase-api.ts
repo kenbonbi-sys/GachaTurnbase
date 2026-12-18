@@ -2,14 +2,24 @@ import type { PullResult, Rarity } from "@/game/types";
 import { getSupabase } from "@/lib/supabase/client";
 import type { GameApi, PlayerData } from "./types";
 
-async function ensureSession() {
-  const supabase = getSupabase();
-  const { data } = await supabase.auth.getSession();
-  if (data.session) return data.session.user.id;
-  // Guest play: requires "Allow anonymous sign-ins" in Supabase Auth settings.
-  const { data: signIn, error } = await supabase.auth.signInAnonymously();
-  if (error || !signIn.user) throw error ?? new Error("Anonymous sign-in failed");
-  return signIn.user.id;
+// Shared in-flight promise: concurrent callers (e.g. React StrictMode running effects twice)
+// must not each create their own anonymous account.
+let sessionPromise: Promise<string> | null = null;
+
+function ensureSession(): Promise<string> {
+  sessionPromise ??= (async () => {
+    const supabase = getSupabase();
+    const { data } = await supabase.auth.getSession();
+    if (data.session) return data.session.user.id;
+    // Guest play: requires "Allow anonymous sign-ins" in Supabase Auth settings.
+    const { data: signIn, error } = await supabase.auth.signInAnonymously();
+    if (error || !signIn.user) throw error ?? new Error("Anonymous sign-in failed");
+    return signIn.user.id;
+  })().catch((e) => {
+    sessionPromise = null; // allow retry
+    throw e;
+  });
+  return sessionPromise;
 }
 
 export function createSupabaseApi(): GameApi {
@@ -63,6 +73,7 @@ export function createSupabaseApi(): GameApi {
     async reset() {
       // Signing out drops the anonymous account; the next load() creates a fresh one.
       await supabase.auth.signOut();
+      sessionPromise = null;
     },
   };
 }
