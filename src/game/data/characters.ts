@@ -1,0 +1,148 @@
+import type { CharacterDef } from "../types";
+
+// MVP mock roster. Combat kits live in code; id + rarity are mirrored in the
+// `characters` table (supabase/seed.sql) so the gacha can run server-side.
+// Keep both in sync when adding characters.
+
+const basic = (name: string, description: string) => ({
+  id: "basic",
+  name,
+  description,
+  target: "single_enemy" as const,
+  effects: [{ kind: "damage" as const, multiplier: 1 }],
+  cooldown: 0,
+  energyGain: 25,
+});
+
+export const CHARACTERS: Record<string, CharacterDef> = {
+  sasuke: {
+    id: "sasuke",
+    name: "Sasuke",
+    title: "Lightning Avenger",
+    rarity: "SR",
+    role: "attacker",
+    sprite: "/sprites/sasuke.png",
+    baseStats: { hp: 900, atk: 120, def: 50, spd: 110 },
+    basic: basic("Katana Slash", "Deal 100% ATK to one enemy."),
+    skill: {
+      id: "skill",
+      name: "Chidori",
+      description: "Deal 220% ATK to one enemy.",
+      target: "single_enemy",
+      effects: [{ kind: "damage", multiplier: 2.2 }],
+      cooldown: 2,
+      energyGain: 30,
+    },
+    ultimate: {
+      id: "ultimate",
+      name: "Kirin",
+      description: "Deal 380% ATK to one enemy.",
+      target: "single_enemy",
+      effects: [{ kind: "damage", multiplier: 3.8 }],
+      cooldown: 0,
+      energyCost: 100,
+      energyGain: 0,
+    },
+  },
+  itachi: {
+    id: "itachi",
+    name: "Itachi",
+    title: "Crimson Illusionist",
+    rarity: "SR",
+    role: "mage",
+    sprite: "/sprites/itachi.png",
+    baseStats: { hp: 850, atk: 110, def: 55, spd: 115 },
+    basic: basic("Kunai Throw", "Deal 100% ATK to one enemy."),
+    skill: {
+      id: "skill",
+      name: "Amaterasu",
+      description: "Deal 110% ATK to all enemies.",
+      target: "all_enemies",
+      effects: [{ kind: "damage", multiplier: 1.1 }],
+      cooldown: 3,
+      energyGain: 30,
+    },
+    ultimate: {
+      id: "ultimate",
+      name: "Tsukuyomi",
+      description: "Deal 280% ATK to one enemy, 70% chance to stun for 1 turn.",
+      target: "single_enemy",
+      effects: [
+        { kind: "damage", multiplier: 2.8 },
+        { kind: "stun", chance: 0.7, turns: 1 },
+      ],
+      cooldown: 0,
+      energyCost: 100,
+      energyGain: 0,
+    },
+  },
+  madara: {
+    id: "madara",
+    name: "Madara",
+    title: "Ghost of the Clan",
+    rarity: "SSR",
+    role: "tank",
+    sprite: "/sprites/madara.png",
+    baseStats: { hp: 1300, atk: 125, def: 80, spd: 100 },
+    basic: basic("Gunbai Strike", "Deal 100% ATK to one enemy."),
+    skill: {
+      id: "skill",
+      name: "Great Fire Annihilation",
+      description: "Deal 140% ATK to all enemies.",
+      target: "all_enemies",
+      effects: [{ kind: "damage", multiplier: 1.4 }],
+      cooldown: 3,
+      energyGain: 30,
+    },
+    ultimate: {
+      id: "ultimate",
+      name: "Tengai Shinsei",
+      description: "Deal 260% ATK to all enemies.",
+      target: "all_enemies",
+      effects: [{ kind: "damage", multiplier: 2.6 }],
+      cooldown: 0,
+      energyCost: 100,
+      energyGain: 0,
+    },
+  },
+  kaguya: {
+    id: "kaguya",
+    name: "Kaguya",
+    title: "Rabbit Goddess",
+    rarity: "SSR",
+    role: "support",
+    sprite: "/sprites/kaguya.png",
+    baseStats: { hp: 1100, atk: 130, def: 60, spd: 105 },
+    basic: basic("Hair Bind", "Deal 100% ATK to one enemy."),
+    skill: {
+      id: "skill",
+      name: "Divine Blessing",
+      description: "Heal all allies for 120% ATK and raise their ATK by 20% for 2 turns.",
+      target: "all_allies",
+      effects: [
+        { kind: "heal", ratioOfAtk: 1.2 },
+        { kind: "buff_atk", amount: 0.2, turns: 2 },
+      ],
+      cooldown: 3,
+      energyGain: 30,
+    },
+    ultimate: {
+      id: "ultimate",
+      name: "Truth-Seeking Orb",
+      description: "Deal 220% ATK to all enemies.",
+      target: "all_enemies",
+      effects: [{ kind: "damage", multiplier: 2.2 }],
+      cooldown: 0,
+      energyCost: 100,
+      energyGain: 0,
+    },
+  },
+};
+
+export const CHARACTER_LIST = Object.values(CHARACTERS);
+
+export function getCharacter(id: string): CharacterDef {
+  const c = CHARACTERS[id];
+  if (!c) throw new Error(`Unknown character: ${id}`);
+  return c;
+}

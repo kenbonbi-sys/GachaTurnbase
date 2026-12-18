@@ -1,0 +1,215 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-pixel: var(--font-press-start);
+  --font-sans: var(--font-pixel-body);
+  --color-ink: #0b0a14;
+  --color-night: #15122a;
+  --color-panel: #221d3d;
+  --color-panel-light: #2f2856;
+  --color-line: #4b4380;
+  --color-text: #ece8ff;
+  --color-muted: #9b93c9;
+  --color-gem: #5ee7ff;
+  --color-hp: #4ade80;
+  --color-hp-low: #f87171;
+  --color-energy: #facc15;
+  --color-sr: #b388ff;
+  --color-ssr: #ffc94d;
+  --color-crimson: #e0344b;
+}
+
+html,
+body {
+  background: var(--color-night);
+  color: var(--color-text);
+}
+
+body {
+  font-family: var(--font-pixel-body), monospace;
+  background-image:
+    radial-gradient(circle at 20% 0%, #2a1f5a 0, transparent 45%),
+    radial-gradient(circle at 90% 100%, #3a1230 0, transparent 40%);
+  background-attachment: fixed;
+}
+
+/* Crisp pixel art at any size */
+.pixelated {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* ---------- Pixel UI primitives ---------- */
+@layer components {
+  .pixel-panel {
+    background: var(--color-panel);
+    box-shadow:
+      0 -4px 0 0 var(--color-ink),
+      0 4px 0 0 var(--color-ink),
+      -4px 0 0 0 var(--color-ink),
+      4px 0 0 0 var(--color-ink),
+      inset 0 -4px 0 0 #00000055,
+      inset 0 4px 0 0 #ffffff14;
+  }
+
+  .pixel-btn {
+    font-family: var(--font-pixel);
+    font-size: 0.7rem;
+    line-height: 1;
+    padding: 0.9rem 1.1rem;
+    color: var(--color-ink);
+    background: var(--color-gem);
+    cursor: pointer;
+    box-shadow:
+      0 -4px 0 0 var(--color-ink),
+      0 4px 0 0 var(--color-ink),
+      -4px 0 0 0 var(--color-ink),
+      4px 0 0 0 var(--color-ink),
+      inset 0 -5px 0 0 #00000040,
+      inset 0 4px 0 0 #ffffff60;
+    transition: transform 60ms;
+  }
+  .pixel-btn:hover:not(:disabled) {
+    filter: brightness(1.1);
+  }
+  .pixel-btn:active:not(:disabled) {
+    transform: translateY(3px);
+    box-shadow:
+      0 -4px 0 0 var(--color-ink),
+      0 4px 0 0 var(--color-ink),
+      -4px 0 0 0 var(--color-ink),
+      4px 0 0 0 var(--color-ink),
+      inset 0 4px 0 0 #00000040;
+  }
+  .pixel-btn:disabled {
+    cursor: not-allowed;
+    filter: grayscale(0.9) brightness(0.6);
+  }
+  .pixel-btn.secondary {
+    background: var(--color-panel-light);
+    color: var(--color-text);
+  }
+  .pixel-btn.gold {
+    background: var(--color-ssr);
+  }
+  .pixel-btn.crimson {
+    background: var(--color-crimson);
+    color: var(--color-text);
+  }
+
+  .pixel-title {
+    font-family: var(--font-pixel);
+    text-shadow:
+      3px 3px 0 var(--color-ink),
+      -1px -1px 0 var(--color-ink);
+  }
+
+  .rarity-SSR {
+    color: var(--color-ssr);
+  }
+  .rarity-SR {
+    color: var(--color-sr);
+  }
+}
+
+/* ---------- Animations ---------- */
+@keyframes idle-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+.anim-idle {
+  animation: idle-bob 1.6s steps(4) infinite;
+}
+
+@keyframes lunge-right {
+  50% {
+    transform: translateX(28px);
+  }
+}
+@keyframes lunge-left {
+  50% {
+    transform: translateX(-28px);
+  }
+}
+.anim-lunge-right {
+  animation: lunge-right 300ms steps(3);
+}
+.anim-lunge-left {
+  animation: lunge-left 300ms steps(3);
+}
+
+@keyframes hit-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+    filter: none;
+  }
+  25% {
+    transform: translateX(-6px);
+    filter: brightness(2.5) saturate(0);
+  }
+  75% {
+    transform: translateX(6px);
+  }
+}
+.anim-hit {
+  animation: hit-shake 300ms steps(4);
+}
+
+@keyframes float-up {
+  0% {
+    transform: translate(-50%, 0);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -48px);
+    opacity: 0;
+  }
+}
+.anim-float {
+  animation: float-up 900ms steps(8) forwards;
+}
+
+@keyframes reveal {
+  0% {
+    transform: scale(0.2) rotate(-8deg);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.1);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.anim-reveal {
+  animation: reveal 420ms steps(6) both;
+}
+
+@keyframes glow-ssr {
+  0%,
+  100% {
+    box-shadow: 0 0 0 4px var(--color-ssr), 0 0 18px 4px #ffc94d99;
+  }
+  50% {
+    box-shadow: 0 0 0 4px var(--color-ssr), 0 0 30px 10px #ffc94dcc;
+  }
+}
+.glow-ssr {
+  animation: glow-ssr 1.2s steps(6) infinite;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+.anim-blink {
+  animation: blink 1s steps(1) infinite;
+}
