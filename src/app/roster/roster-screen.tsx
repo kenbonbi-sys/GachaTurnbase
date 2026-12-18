@@ -20,7 +20,7 @@ export function RosterScreen() {
     <div className="grid lg:grid-cols-[1fr_420px] gap-8">
       <section className="space-y-4">
         <h1 className="font-pixel text-xs text-muted">
-          ROSTER {player.roster.length}/{CHARACTER_LIST.length}
+          COLLECTION {player.roster.length}/{CHARACTER_LIST.length}
         </h1>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
           {CHARACTER_LIST.map((ch) => {

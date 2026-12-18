@@ -7,7 +7,7 @@ import { GemCount } from "./gem-count";
 
 const NAV = [
   { href: "/gacha", label: "Summon" },
-  { href: "/roster", label: "Roster" },
+  { href: "/roster", label: "Collection" },
   { href: "/battle", label: "Battle" },
 ];
 

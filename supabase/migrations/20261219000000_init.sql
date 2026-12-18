@@ -118,7 +118,7 @@ security definer
 set search_path = ''
 as $$
 begin
-  insert into public.profiles (id, gems) values (new.id, 1600);
+  insert into public.profiles (id, gems) values (new.id, 2000);
   insert into public.user_characters (user_id, character_id) values (new.id, 'sasuke');
   return new;
 end;

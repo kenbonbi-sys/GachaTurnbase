@@ -13,5 +13,5 @@ export const BANNERS: BannerDef[] = [
   },
 ];
 
-export const STARTING_GEMS = 1600;
+export const STARTING_GEMS = 2000;
 export const STARTER_CHARACTER = "sasuke";
