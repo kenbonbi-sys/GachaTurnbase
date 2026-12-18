@@ -17,7 +17,7 @@ const vt323 = VT323({
 });
 
 export const metadata: Metadata = {
-  title: "Turnbase — Shinobi Gacha",
+  title: "AnimeBattle — Shinobi Gacha",
   description: "Turn-based pixel gacha RPG (MVP)",
 };
 
