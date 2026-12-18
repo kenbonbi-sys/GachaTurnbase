@@ -1,3 +1,5 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { applyCatalog, type CatalogRow } from "@/game/data/characters";
 import type { PullResult, Rarity } from "@/game/types";
 import { getSupabase } from "@/lib/supabase/client";
 import type { GameApi, PlayerData } from "./types";
@@ -22,6 +24,51 @@ function ensureSession(): Promise<string> {
   return sessionPromise;
 }
 
+export const SPRITE_BUCKET = "character-sprites";
+
+/** Public URL of an uploaded sprite, or null when the path is missing or malformed. */
+export function spriteUrl(supabase: SupabaseClient, id: string, path: unknown): string | null {
+  if (typeof path !== "string" || !/^[a-z0-9_-]+\/[0-9]+\.png$/.test(path) || !path.startsWith(`${id}/`)) return null;
+  return supabase.storage.from(SPRITE_BUCKET).getPublicUrl(path).data.publicUrl;
+}
+
+// Admin edits (stats, sprites) are fetched once per page load. If the request fails (for
+// example the admin migration has not been run yet) the game keeps the built-in values.
+let catalogPromise: Promise<void> | null = null;
+
+function loadCatalog(): Promise<void> {
+  catalogPromise ??= (async () => {
+    const supabase = getSupabase();
+    const { data, error } = await supabase.from("characters").select("id, hp, atk, def, spd, sprite_path");
+    if (error) {
+      console.warn("[catalog] using built-in character data:", error.message);
+      catalogPromise = null; // try again on the next load (e.g. the Retry button)
+      return;
+    }
+    applyCatalog(
+      (data ?? []).map(
+        (r): CatalogRow => ({
+          id: r.id,
+          hp: r.hp,
+          atk: r.atk,
+          def: r.def,
+          spd: r.spd,
+          sprite_url: spriteUrl(supabase, r.id, r.sprite_path),
+        }),
+      ),
+    );
+  })().catch((e) => {
+    console.warn("[catalog] using built-in character data:", e);
+    catalogPromise = null;
+  });
+  return catalogPromise;
+}
+
+/** Forget the cached catalog, so the next load() fetches the admin's latest edits. */
+export function invalidateCatalog() {
+  catalogPromise = null;
+}
+
 export function createSupabaseApi(): GameApi {
   const supabase = getSupabase();
 
@@ -30,7 +77,8 @@ export function createSupabaseApi(): GameApi {
 
     async load(): Promise<PlayerData> {
       const userId = await ensureSession();
-      const [profile, roster, pity, clears] = await Promise.all([
+      const [, profile, roster, pity, clears] = await Promise.all([
+        loadCatalog(), // must finish before the UI draws sprites / stats
         supabase.from("profiles").select("display_name, gems").eq("id", userId).single(),
         supabase.from("user_characters").select("character_id, level, dupes").eq("user_id", userId),
         supabase.from("gacha_pity").select("banner_id, pulls_since_ssr").eq("user_id", userId),

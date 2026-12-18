@@ -1,9 +1,10 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { usePathname } from "next/navigation";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { PullResult } from "@/game/types";
 import { createLocalApi } from "./api/local-api";
-import { createSupabaseApi } from "./api/supabase-api";
+import { createSupabaseApi, invalidateCatalog } from "./api/supabase-api";
 import type { GameApi, PlayerData } from "./api/types";
 import { isSupabaseConfigured } from "./supabase/client";
 
@@ -33,10 +34,24 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     }
   }, [api]);
 
+  // The admin page has its own login, so it must not create a guest account.
+  // Load as soon as the player is on any other page (also after leaving /admin).
+  const pathname = usePathname();
+  const onAdmin = pathname === "/admin" || pathname.startsWith("/admin/");
+  const loaded = player !== null;
+  const wasOnAdmin = useRef(false);
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- initial load from the backend
+    if (onAdmin) {
+      wasOnAdmin.current = true;
+      return;
+    }
+    // Coming back from /admin: reload so the game shows the stats / sprites just edited.
+    const backFromAdmin = wasOnAdmin.current;
+    wasOnAdmin.current = false;
+    if (loaded && !backFromAdmin) return;
+    if (backFromAdmin) invalidateCatalog();
     void refresh();
-  }, [refresh]);
+  }, [refresh, onAdmin, loaded]);
 
   const value = useMemo<GameContextValue>(
     () => ({

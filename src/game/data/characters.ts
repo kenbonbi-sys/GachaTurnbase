@@ -1,4 +1,4 @@
-import type { CharacterDef } from "../types";
+import type { CharacterDef, Stats } from "../types";
 import overrides from "./character-overrides.json";
 import { parseSpriteVersion, parseStats } from "./character-overrides";
 
@@ -152,6 +152,42 @@ for (const [id, c] of Object.entries(CHARACTERS)) {
 }
 
 export const CHARACTER_LIST = Object.values(CHARACTERS);
+
+// Values before the online catalog is applied (code + JSON), so a value reset to
+// NULL in the database goes back to these.
+const DEFAULTS = Object.fromEntries(
+  CHARACTER_LIST.map((c) => [c.id, { baseStats: { ...c.baseStats }, sprite: c.sprite }]),
+);
+
+/** Stats and sprite from code + JSON, ignoring the online catalog. */
+export function getDefaults(id: string): { baseStats: Stats; sprite: string } {
+  const d = DEFAULTS[id];
+  return { baseStats: { ...d.baseStats }, sprite: d.sprite };
+}
+
+/** One row of the `characters` table (online mode). NULL = keep the default. */
+export interface CatalogRow {
+  id: string;
+  hp: number | null;
+  atk: number | null;
+  def: number | null;
+  spd: number | null;
+  sprite_url: string | null;
+}
+
+/**
+ * Applies admin edits stored in Supabase. Priority: database > character-overrides.json > code.
+ * Invalid values are ignored, so a bad row can't break battles.
+ */
+export function applyCatalog(rows: CatalogRow[]) {
+  for (const row of rows) {
+    const c = CHARACTERS[row.id];
+    if (!c || !Object.hasOwn(CHARACTERS, row.id)) continue;
+    const stats = parseStats({ hp: row.hp, atk: row.atk, def: row.def, spd: row.spd });
+    c.baseStats = stats ?? { ...DEFAULTS[row.id].baseStats };
+    c.sprite = row.sprite_url ?? DEFAULTS[row.id].sprite;
+  }
+}
 
 export function getCharacter(id: string): CharacterDef {
   const c = CHARACTERS[id];
