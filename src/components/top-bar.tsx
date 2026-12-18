@@ -19,7 +19,7 @@ export function TopBar() {
     <header className="sticky top-0 z-20 bg-ink/90 backdrop-blur border-b-4 border-ink">
       <div className="max-w-6xl mx-auto px-4 h-16 flex items-center gap-6">
         <Link href="/" className="pixel-title text-sm text-ssr tracking-wider">
-          ANIMEBATTLE
+          ANIME BATTLE
         </Link>
         <nav className="flex gap-4 font-pixel text-[0.6rem]">
           {NAV.map((n) => (

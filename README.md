@@ -1,4 +1,4 @@
-# AnimeBattle — Shinobi Gacha (MVP)
+# Anime Battle — Shinobi Gacha (MVP)
 
 Game gacha turn-based, art pixel, chạy web. **Next.js 16** (Vercel) + **Supabase** (Postgres + Auth).
 
