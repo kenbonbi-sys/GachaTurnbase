@@ -217,3 +217,66 @@ body {
 .anim-blink {
   animation: blink 1s steps(1) infinite;
 }
+
+/* ---------- Home lobby ---------- */
+.lobby-grid {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "player" "top" "hero" "modes" "left" "icons";
+}
+@media (min-width: 768px) {
+  .lobby-grid {
+    grid-template-columns: minmax(240px, 1fr) minmax(0, 1.25fr) minmax(260px, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "player top   icons"
+      "left   hero  icons"
+      "left   hero  modes";
+  }
+}
+
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+.anim-marquee {
+  display: inline-block;
+  animation: marquee 28s linear infinite;
+}
+
+@keyframes cloud-drift {
+  from {
+    transform: translateX(-40px);
+  }
+  to {
+    transform: translateX(40px);
+  }
+}
+.anim-cloud-slow {
+  animation: cloud-drift 40s steps(40) infinite alternate;
+}
+.anim-cloud-fast {
+  animation: cloud-drift 24s steps(24) infinite alternate-reverse;
+}
+
+@keyframes twinkle {
+  50% {
+    opacity: 0.2;
+  }
+}
+.anim-twinkle {
+  animation: twinkle 2.4s steps(2) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-marquee,
+  .anim-cloud-slow,
+  .anim-cloud-fast,
+  .anim-twinkle,
+  .anim-idle {
+    animation: none;
+  }
+}

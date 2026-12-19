@@ -2,8 +2,8 @@ import { getCharacter } from "@/game/data/characters";
 
 interface SpriteProps {
   characterId: string;
-  /** Rendered height in px. */
-  height: number;
+  /** Rendered height: px, or any CSS length such as "clamp(200px, 50vh, 460px)". */
+  height: number | string;
   flip?: boolean;
   /** Black silhouette (locked / not owned). */
   silhouette?: boolean;
