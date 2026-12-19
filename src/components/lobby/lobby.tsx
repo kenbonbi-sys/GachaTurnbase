@@ -16,7 +16,7 @@ import { slots, type Theme } from "@/lib/lobby-assets";
 import s from "./lobby.module.css";
 
 const banner = BANNERS[0];
-const rarityOrder = { SSR: 2, SR: 1 } as const;
+const rarityOrder = { UR: 3, SSR: 2, SR: 1, R: 0 } as const;
 
 function power(o: OwnedCharacter) {
   const stats = scaledStats(o.characterId, o.level, o.dupes);

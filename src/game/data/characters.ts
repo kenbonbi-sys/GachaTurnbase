@@ -1,10 +1,10 @@
-import type { CharacterDef, Stats } from "../types";
+import { RARITIES, ROLES, type CharacterDef, type Rarity, type Role, type Stats } from "../types";
 import overrides from "./character-overrides.json";
 import { parseSpriteVersion, parseStats } from "./character-overrides";
+import { PLACEHOLDER_SPRITE, TEXT_LIMITS, kitToSkills, parseKit, starterKit } from "./character-schema";
 
-// MVP mock roster. Combat kits live in code; id + rarity are mirrored in the
-// `characters` table (supabase/seed.sql) so the gacha can run server-side.
-// Keep both in sync when adding characters.
+// Built-in roster. Online, the `characters` table can override any of these and add new
+// characters made in the admin page (see applyCatalog). Offline, this list is the game.
 
 const basic = (name: string, description: string) => ({
   id: "basic",
@@ -166,46 +166,153 @@ for (const [id, c] of Object.entries(CHARACTERS)) {
   c.sprite = `/sprites/${id}.png${v > 0 ? `?v=${v}` : ""}`;
 }
 
-export const CHARACTER_LIST = Object.values(CHARACTERS);
+/**
+ * Every known character, sorted for display. The same array object for the whole session:
+ * applyCatalog refills it in place, so screens that imported it see characters added online.
+ * Hidden characters stay in it (players who own them still need them).
+ */
+export const CHARACTER_LIST: CharacterDef[] = Object.values(CHARACTERS);
 
-// Values before the online catalog is applied (code + JSON), so a value reset to
+// Built-in characters before the online catalog is applied (code + JSON). A value reset to
 // NULL in the database goes back to these.
-const DEFAULTS = Object.fromEntries(
-  CHARACTER_LIST.map((c) => [c.id, { baseStats: { ...c.baseStats }, sprite: c.sprite }]),
+const BUILT_IN_ORDER = Object.keys(CHARACTERS);
+const DEFAULTS: Record<string, CharacterDef> = Object.fromEntries(
+  CHARACTER_LIST.map((c) => [c.id, structuredClone(c)]),
 );
 
-/** Stats and sprite from code + JSON, ignoring the online catalog. */
+export const isBuiltIn = (id: string) => Object.hasOwn(DEFAULTS, id);
+
+/** A copy of a built-in character as written in the code (+ JSON), or null for admin-made ones. */
+export function getBuiltIn(id: string): CharacterDef | null {
+  return isBuiltIn(id) ? structuredClone(DEFAULTS[id]) : null;
+}
+
+/** Stats and sprite from code + JSON, ignoring the online catalog (current values for admin-made characters). */
 export function getDefaults(id: string): { baseStats: Stats; sprite: string } {
-  const d = DEFAULTS[id];
+  const d = Object.hasOwn(DEFAULTS, id) ? DEFAULTS[id] : CHARACTERS[id];
+  if (!d) return { baseStats: { ...FALLBACK_STATS }, sprite: PLACEHOLDER_SPRITE };
   return { baseStats: { ...d.baseStats }, sprite: d.sprite };
 }
 
-/** One row of the `characters` table (online mode). NULL = keep the default. */
+const FALLBACK_STATS: Stats = { hp: 900, atk: 110, def: 55, spd: 105 };
+
+/**
+ * One row of the `characters` table, as the game reads it. For built-in characters NULL
+ * means "keep the value in the code"; admin-made characters must have every field.
+ */
 export interface CatalogRow {
   id: string;
+  name?: string | null;
+  title?: string | null;
+  rarity?: string | null;
+  role?: string | null;
   hp: number | null;
   atk: number | null;
   def: number | null;
   spd: number | null;
   sprite_url: string | null;
+  /** Skills in database form (see character-schema.ts). */
+  kit?: unknown;
+  /** false = hidden by the admin. */
+  enabled?: boolean | null;
+  sort_order?: number | null;
+}
+
+const validText = (v: unknown, max: number, allowEmpty = false): v is string =>
+  typeof v === "string" && v.length <= max && (allowEmpty || v.trim().length > 0);
+const validRarity = (v: unknown): v is Rarity => (RARITIES as readonly unknown[]).includes(v);
+const validRole = (v: unknown): v is Role => (ROLES as readonly unknown[]).includes(v);
+
+/** Builds the character for one catalog row. Never throws: bad data falls back to safe values. */
+function fromRow(row: CatalogRow, iconUrl: (path: string) => string | null): CharacterDef {
+  const builtIn = isBuiltIn(row.id) ? structuredClone(DEFAULTS[row.id]) : null;
+  const stats = parseStats({ hp: row.hp, atk: row.atk, def: row.def, spd: row.spd });
+  const kit = row.kit === null || row.kit === undefined ? null : parseKit(row.kit);
+  const name = validText(row.name, TEXT_LIMITS.name) ? row.name.trim() : null;
+  const rarity = validRarity(row.rarity) ? row.rarity : null;
+  const role = validRole(row.role) ? row.role : null;
+  const order = typeof row.sort_order === "number" && Number.isFinite(row.sort_order) ? row.sort_order : undefined;
+
+  if (builtIn) {
+    if (row.kit !== null && row.kit !== undefined && !kit) console.warn(`[catalog] ${row.id}: invalid kit, using built-in skills`);
+    return {
+      ...builtIn,
+      ...(name ? { name } : {}),
+      ...(validText(row.title, TEXT_LIMITS.title, true) ? { title: row.title.trim() } : {}),
+      ...(rarity ? { rarity } : {}),
+      ...(role ? { role } : {}),
+      baseStats: stats ?? builtIn.baseStats,
+      sprite: row.sprite_url ?? builtIn.sprite,
+      ...(kit ? kitToSkills(kit, iconUrl) : {}),
+      hidden: row.enabled === false,
+      ...(order !== undefined ? { sortOrder: order } : {}),
+    };
+  }
+
+  // Admin-made character. If something is broken it still exists (players may own it),
+  // but hidden and with plain skills, so it can never crash a screen or a battle.
+  const complete = name && rarity && role && stats && kit;
+  if (!complete) console.warn(`[catalog] ${row.id}: incomplete or invalid data, shown as a placeholder`);
+  return {
+    id: row.id,
+    name: name ?? row.id,
+    title: validText(row.title, TEXT_LIMITS.title, true) ? row.title.trim() : "",
+    rarity: rarity ?? "R",
+    role: role ?? "attacker",
+    sprite: row.sprite_url ?? PLACEHOLDER_SPRITE,
+    baseStats: stats ?? { ...FALLBACK_STATS },
+    ...kitToSkills(kit ?? starterKit(), iconUrl),
+    hidden: !complete || row.enabled === false,
+    ...(order !== undefined ? { sortOrder: order } : {}),
+  };
+}
+
+function sortKey(c: CharacterDef) {
+  if (c.sortOrder !== undefined) return c.sortOrder;
+  const i = BUILT_IN_ORDER.indexOf(c.id);
+  return i >= 0 ? i : 1_000_000;
+}
+
+/** Re-sorts CHARACTER_LIST in place from CHARACTERS. */
+function rebuildList() {
+  const all = Object.values(CHARACTERS).sort((a, b) => sortKey(a) - sortKey(b) || a.name.localeCompare(b.name));
+  CHARACTER_LIST.splice(0, CHARACTER_LIST.length, ...all);
 }
 
 /**
- * Applies admin edits stored in Supabase. Priority: database > character-overrides.json > code.
- * Invalid values are ignored, so a bad row can't break battles.
+ * Applies the online catalog (Supabase `characters` table). Priority: database >
+ * character-overrides.json > code. Rows for unknown ids add new characters. Calling it
+ * again with fresh rows replaces the previous result (built-ins not in `rows` keep their
+ * code values). `iconUrl` turns a stored skill-icon path into a public URL.
  */
-export function applyCatalog(rows: CatalogRow[]) {
+export function applyCatalog(rows: CatalogRow[], iconUrl: (path: string) => string | null = () => null) {
   for (const row of rows) {
-    const c = CHARACTERS[row.id];
-    if (!c || !Object.hasOwn(CHARACTERS, row.id)) continue;
-    const stats = parseStats({ hp: row.hp, atk: row.atk, def: row.def, spd: row.spd });
-    c.baseStats = stats ?? { ...DEFAULTS[row.id].baseStats };
-    c.sprite = row.sprite_url ?? DEFAULTS[row.id].sprite;
+    if (typeof row.id !== "string" || !/^[a-z0-9_-]{2,32}$/.test(row.id)) continue;
+    CHARACTERS[row.id] = fromRow(row, iconUrl);
   }
+  rebuildList();
+}
+
+/**
+ * Drops owned entries the game does not know (e.g. an admin-made character when the online
+ * catalog failed to load), so no screen ever asks for an unknown character. The player's
+ * data is not changed: the character comes back on the next successful load.
+ */
+export function knownOnly<T extends { characterId: string }>(roster: T[]): T[] {
+  const known = roster.filter((r) => Object.hasOwn(CHARACTERS, r.characterId));
+  if (known.length < roster.length) console.warn("[catalog] skipped unknown owned characters");
+  return known;
+}
+
+/** Back to the built-in roster only (drops online edits and admin-made characters). */
+export function resetCatalog() {
+  for (const id of Object.keys(CHARACTERS)) if (!isBuiltIn(id)) delete CHARACTERS[id];
+  for (const id of BUILT_IN_ORDER) CHARACTERS[id] = structuredClone(DEFAULTS[id]);
+  rebuildList();
 }
 
 export function getCharacter(id: string): CharacterDef {
-  const c = CHARACTERS[id];
+  const c = Object.hasOwn(CHARACTERS, id) ? CHARACTERS[id] : undefined;
   if (!c) throw new Error(`Unknown character: ${id}`);
   return c;
 }

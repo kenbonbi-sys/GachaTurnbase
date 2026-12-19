@@ -1,6 +1,7 @@
 // Offline mock backend (localStorage). Used when Supabase env vars are not set,
 // so the game is playable locally before the database exists.
 import { BANNERS, STARTER_CHARACTER, STARTING_GEMS } from "@/game/data/banners";
+import { knownOnly } from "@/game/data/characters";
 import { getStage } from "@/game/data/stages";
 import { rollOnce } from "@/game/gacha";
 import type { PullResult } from "@/game/types";
@@ -37,7 +38,8 @@ export function createLocalApi(): GameApi {
     async load() {
       const data = read();
       write(data);
-      return data;
+      // The saved file is kept as is; only characters this game version knows are shown.
+      return { ...data, roster: knownOnly(data.roster) };
     },
 
     async pull(bannerId, count) {

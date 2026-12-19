@@ -4,9 +4,13 @@ import { useState } from "react";
 import { GemIcon } from "@/components/gem-count";
 import { Sprite } from "@/components/sprite";
 import { BANNERS } from "@/game/data/banners";
-import { getCharacter } from "@/game/data/characters";
-import type { PullResult } from "@/game/types";
+import { CHARACTERS, getCharacter } from "@/game/data/characters";
+import { bannerPool, tierOdds } from "@/game/gacha";
+import type { PullResult, Rarity } from "@/game/types";
 import { useGame } from "@/lib/game-context";
+
+const RARITY_ORDER: Rarity[] = ["UR", "SSR", "SR", "R"];
+const formatPct = (n: number) => `${(n * 100).toFixed(2).replace(/\.?0+$/, "")}%`;
 
 export function GachaScreen() {
   const { player, pull } = useGame();
@@ -17,6 +21,13 @@ export function GachaScreen() {
 
   if (!player) return null;
   const pity = player.pity[banner.id] ?? 0;
+  const pool = bannerPool(banner);
+  const odds = pool.length > 0 ? tierOdds(banner, pool, 0) : {};
+  // Featured characters the game knows and still shows (an admin may have hidden one).
+  const featured = banner.featured.flatMap((id) => {
+    const c = Object.hasOwn(CHARACTERS, id) ? CHARACTERS[id] : null;
+    return c && !c.hidden ? [c] : [];
+  });
 
   async function doPull(count: 1 | 10) {
     setBusy(true);
@@ -36,18 +47,28 @@ export function GachaScreen() {
         <div className="space-y-4">
           <p className="font-pixel text-[0.55rem] text-muted">LIMITED BANNER</p>
           <h1 className="pixel-title text-xl md:text-2xl text-ssr">{banner.name}</h1>
-          <p>
-            Rate-up SSR:{" "}
-            {banner.featured.map((id) => (
-              <span key={id} className="rarity-SSR mr-2">
-                ★ {getCharacter(id).name}
-              </span>
-            ))}
-          </p>
+          {featured.length > 0 && (
+            <p>
+              Featured:{" "}
+              {featured.map((c) => (
+                <span key={c.id} className={`rarity-${c.rarity} mr-2`}>
+                  ★ {c.name}
+                </span>
+              ))}
+            </p>
+          )}
           <ul className="text-muted leading-tight">
-            <li>SSR rate {Math.round(banner.ssrRate * 100)}% · SR otherwise</li>
             <li>
-              Guaranteed SSR within {banner.hardPity} pulls — current pity{" "}
+              {/* Real odds: tiers with no character in the banner are skipped (same rule as the server). */}
+              {RARITY_ORDER.filter((r) => odds[r]).map((r, i) => (
+                <span key={r}>
+                  {i > 0 && " · "}
+                  <span className={`rarity-${r}`}>{r}</span> {formatPct(odds[r]!)}
+                </span>
+              ))}
+            </li>
+            <li>
+              Guaranteed SSR or better within {banner.hardPity} pulls — current pity{" "}
               <span className="text-text">
                 {pity}/{banner.hardPity}
               </span>
@@ -72,8 +93,8 @@ export function GachaScreen() {
           {error && <p className="text-crimson">{error}</p>}
         </div>
         <div className="flex items-end justify-center -mb-8">
-          {banner.featured.map((id, i) => (
-            <Sprite key={id} characterId={id} height={260} flip={i === 0} />
+          {featured.slice(0, 3).map((c, i) => (
+            <Sprite key={c.id} characterId={c.id} height={260} flip={i === 0} />
           ))}
         </div>
       </section>
@@ -86,8 +107,8 @@ export function GachaScreen() {
               <div
                 key={i}
                 className={`pixel-panel anim-reveal p-3 flex flex-col items-center gap-2 ${
-                  r.rarity === "SSR" ? "glow-ssr" : ""
-                }`}
+                  r.rarity === "SSR" || r.rarity === "UR" ? "glow-ssr" : ""
+                } ${r.rarity === "UR" ? "glow-ur" : ""}`}
                 style={{ animationDelay: `${i * 120}ms` }}
               >
                 <span className={`font-pixel text-[0.6rem] rarity-${r.rarity}`}>{r.rarity}</span>

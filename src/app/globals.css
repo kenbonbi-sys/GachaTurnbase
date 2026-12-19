@@ -114,6 +114,12 @@ body {
   .rarity-SR {
     color: var(--color-sr);
   }
+  .rarity-R {
+    color: #8fd18f;
+  }
+  .rarity-UR {
+    color: #ff6f91;
+  }
 }
 
 /* ---------- Animations ---------- */
@@ -207,6 +213,19 @@ body {
 }
 .glow-ssr {
   animation: glow-ssr 1.2s steps(6) infinite;
+}
+
+@keyframes glow-ur {
+  0%,
+  100% {
+    box-shadow: 0 0 0 4px #ff6f91, 0 0 18px 4px #ff6f9199;
+  }
+  50% {
+    box-shadow: 0 0 0 4px #5ee7ff, 0 0 32px 12px #ff6f91cc;
+  }
+}
+.glow-ssr.glow-ur {
+  animation: glow-ur 1s steps(6) infinite;
 }
 
 @keyframes blink {

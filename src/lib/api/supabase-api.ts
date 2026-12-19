@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { applyCatalog, type CatalogRow } from "@/game/data/characters";
+import { applyBannerCatalog, type BannerRow, type PoolRow } from "@/game/data/banners";
+import { CHARACTERS, applyCatalog, knownOnly, type CatalogRow } from "@/game/data/characters";
 import type { PullResult, Rarity } from "@/game/types";
 import { getSupabase } from "@/lib/supabase/client";
 import type { GameApi, PlayerData } from "./types";
@@ -32,31 +33,63 @@ export function spriteUrl(supabase: SupabaseClient, id: string, path: unknown): 
   return supabase.storage.from(SPRITE_BUCKET).getPublicUrl(path).data.publicUrl;
 }
 
-// Admin edits (stats, sprites) are fetched once per page load. If the request fails (for
-// example the admin migration has not been run yet) the game keeps the built-in values.
+/** Skill icons live next to the sprites: <id>/icon-<slot>-<timestamp>.png */
+export const ICON_PATH = /^[a-z0-9_-]{2,32}\/icon-(basic|skill|ultimate)-[0-9]+\.png$/;
+
+/** Public URL of an uploaded skill icon, or null when the path is malformed. */
+export function iconUrl(supabase: SupabaseClient, path: unknown): string | null {
+  if (typeof path !== "string" || !ICON_PATH.test(path)) return null;
+  return supabase.storage.from(SPRITE_BUCKET).getPublicUrl(path).data.publicUrl;
+}
+
+// The online catalog (characters made or edited in the admin page, banner odds and pool) is
+// fetched once per page load. If it fails (e.g. a migration has not been run yet) the game
+// keeps the built-in values. `select("*")` works before and after the catalog migration:
+// columns that do not exist yet are simply missing from the rows.
 let catalogPromise: Promise<void> | null = null;
 
 function loadCatalog(): Promise<void> {
   catalogPromise ??= (async () => {
     const supabase = getSupabase();
-    const { data, error } = await supabase.from("characters").select("id, hp, atk, def, spd, sprite_path");
-    if (error) {
-      console.warn("[catalog] using built-in character data:", error.message);
+    const [chars, banners, pool] = await Promise.all([
+      supabase.from("characters").select("*"),
+      supabase.from("banners").select("*"),
+      supabase.from("banner_pool").select("*"),
+    ]);
+    if (chars.error) {
+      console.warn("[catalog] using built-in character data:", chars.error.message);
       catalogPromise = null; // try again on the next load (e.g. the Retry button)
       return;
     }
     applyCatalog(
-      (data ?? []).map(
+      (chars.data ?? []).map(
         (r): CatalogRow => ({
           id: r.id,
+          name: r.name,
+          title: r.title,
+          rarity: r.rarity,
+          role: r.role,
           hp: r.hp,
           atk: r.atk,
           def: r.def,
           spd: r.spd,
           sprite_url: spriteUrl(supabase, r.id, r.sprite_path),
+          kit: r.kit,
+          enabled: r.enabled,
+          sort_order: r.sort_order,
         }),
       ),
+      (path) => iconUrl(supabase, path),
     );
+    if (banners.error || pool.error) {
+      console.warn("[catalog] using built-in banner data:", (banners.error ?? pool.error)?.message);
+    } else {
+      applyBannerCatalog(
+        (banners.data ?? []) as BannerRow[],
+        (pool.data ?? []) as PoolRow[],
+        (id) => Object.hasOwn(CHARACTERS, id),
+      );
+    }
   })().catch((e) => {
     console.warn("[catalog] using built-in character data:", e);
     catalogPromise = null;
@@ -89,11 +122,13 @@ export function createSupabaseApi(): GameApi {
       return {
         displayName: profile.data!.display_name,
         gems: profile.data!.gems,
-        roster: roster.data!.map((r) => ({
-          characterId: r.character_id,
-          level: r.level,
-          dupes: r.dupes,
-        })),
+        roster: knownOnly(
+          roster.data!.map((r) => ({
+            characterId: r.character_id,
+            level: r.level,
+            dupes: r.dupes,
+          })),
+        ),
         pity: Object.fromEntries(pity.data!.map((p) => [p.banner_id, p.pulls_since_ssr])),
         clearedStages: clears.data!.map((c) => c.stage_id),
       };

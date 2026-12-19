@@ -12,6 +12,8 @@ export function RosterScreen() {
   if (!player) return null;
 
   const ownedMap = new Map(player.roster.map((r) => [r.characterId, r]));
+  // Characters hidden by the admin only show for players who already own them.
+  const visible = CHARACTER_LIST.filter((ch) => !ch.hidden || ownedMap.has(ch.id));
   const c = getCharacter(selected);
   const owned = ownedMap.get(selected);
   const stats = scaledStats(selected, owned?.level ?? 1, owned?.dupes ?? 0);
@@ -20,10 +22,10 @@ export function RosterScreen() {
     <div className="grid lg:grid-cols-[1fr_420px] gap-8">
       <section className="space-y-4">
         <h1 className="font-pixel text-xs text-muted">
-          COLLECTION {player.roster.length}/{CHARACTER_LIST.length}
+          COLLECTION {player.roster.length}/{visible.length}
         </h1>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-          {CHARACTER_LIST.map((ch) => {
+          {visible.map((ch) => {
             const o = ownedMap.get(ch.id);
             return (
               <button

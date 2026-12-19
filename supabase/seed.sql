@@ -1,25 +1,23 @@
--- Catalog data. Keep in sync with src/game/data/*.ts
+-- Starting catalog for a new database. Characters, banner and pool are only INSERTED:
+-- after that the admin page owns them, so re-running this never undoes admin edits.
+-- Stages still come from the game code (src/game/data/stages.ts) and are kept in sync.
 insert into public.characters (id, name, rarity) values
   ('sasuke', 'Sasuke', 'SR'),
   ('itachi', 'Itachi', 'SR'),
   ('madara', 'Madara', 'SSR'),
   ('kaguya', 'Kaguya', 'SSR')
-on conflict (id) do update set name = excluded.name, rarity = excluded.rarity;
+on conflict (id) do nothing;
 
 insert into public.banners (id, name, cost_per_pull, ssr_rate, hard_pity) values
   ('standard', 'Shinobi Legends', 160, 0.10, 30)
-on conflict (id) do update set
-  name = excluded.name,
-  cost_per_pull = excluded.cost_per_pull,
-  ssr_rate = excluded.ssr_rate,
-  hard_pity = excluded.hard_pity;
+on conflict (id) do nothing;
 
 insert into public.banner_pool (banner_id, character_id, weight) values
   ('standard', 'sasuke', 1),
   ('standard', 'itachi', 1),
   ('standard', 'madara', 1),
   ('standard', 'kaguya', 1)
-on conflict (banner_id, character_id) do update set weight = excluded.weight;
+on conflict (banner_id, character_id) do nothing;
 
 insert into public.stages (id, name, sort_order, first_clear_gems) values
   ('1-1', 'Forest Outskirts', 1, 160),
