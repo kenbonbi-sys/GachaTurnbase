@@ -13,11 +13,30 @@ export interface Stats {
 
 export type TargetType = "single_enemy" | "all_enemies" | "self" | "all_allies";
 
+/** Conditions that raise a damage effect's multiplier (see DamageBonus). */
+export type DamageCondition = "target_stunned" | "target_burning" | "target_below_half";
+
+export interface DamageBonus {
+  when: DamageCondition;
+  /** Extra factor applied on top of the multiplier, e.g. 1.5 = +50% damage. */
+  factor: number;
+}
+
 export type SkillEffect =
-  | { kind: "damage"; multiplier: number }
+  | { kind: "damage"; multiplier: number; bonus?: DamageBonus }
   | { kind: "heal"; ratioOfAtk: number }
   | { kind: "buff_atk"; amount: number; turns: number }
-  | { kind: "stun"; chance: number; turns: number };
+  | { kind: "stun"; chance: number; turns: number }
+  /** Damage over time: `ratioOfAtk` × caster ATK at the start of each of the target's turns. Ignores DEF. */
+  | { kind: "burn"; ratioOfAtk: number; turns: number }
+  /** Lowers the target's DEF by `amount` (0.25 = −25%). */
+  | { kind: "def_down"; amount: number; turns: number }
+  /** Absorbs damage up to `ratioOfMaxHp` × the target's max HP. */
+  | { kind: "shield"; ratioOfMaxHp: number; turns: number }
+  /** Enemies' single-target skills must hit this unit. */
+  | { kind: "taunt"; turns: number }
+  /** Pushes the target back on the turn gauge by `ratio` of a full turn. */
+  | { kind: "delay_turn"; ratio: number };
 
 export interface Skill {
   id: string;
