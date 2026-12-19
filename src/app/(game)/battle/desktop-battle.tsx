@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { pixelDisplay } from "@/components/pixel-font";
 import { LobbyTheme, PixelIcon, useArtwork } from "@/components/pixel-icon";
 import { Sprite } from "@/components/sprite";
@@ -24,7 +24,12 @@ interface Props {
   auto: boolean;
   busy: boolean;
   targetUid: string | null;
-  reward: number | null;
+  /** Stars, gems and XP after a win (null otherwise). */
+  rewards: ReactNode;
+  /** Retry waits until a win is saved. */
+  retryDisabled?: boolean;
+  /** After a win: go straight to the next stage. */
+  next?: { label: string; disabled: boolean; onClick(): void };
   log: string[];
   setAuto(value: boolean): void;
   onTarget(uid: string): void;
@@ -175,22 +180,28 @@ function Report({ log }: { log: string[] }) {
   );
 }
 
-function Outcome({ won, reward, onRetry, onExit }: Pick<Props, "reward" | "onRetry" | "onExit"> & { won: boolean }) {
+function Outcome({ won, rewards, retryDisabled, next, onRetry, onExit }:
+  Pick<Props, "rewards" | "retryDisabled" | "next" | "onRetry" | "onExit"> & { won: boolean }) {
   return (
     <div className={s.end}>
       <section className={s.result} data-won={won} role="status">
         <PixelIcon name="battle" />
         <h2>{won ? "VICTORY" : "DEFEAT"}</h2>
-        {won && <p>{reward === null ? "Claiming reward..." : reward > 0 ?
-          <>First clear <PixelIcon name="gem" /> +{reward}</> : "Already cleared — no gems this time"}</p>}
-        <div><button onClick={onExit}>Back</button><button onClick={onRetry}>Retry</button></div>
+        {won && <div className={s.rewards}>{rewards}</div>}
+        <div className={s.buttons}>
+          <button onClick={onExit}>Back</button>
+          {/* Playing a stage again stays possible after a win: it is how you earn its other stars. */}
+          <button onClick={onRetry} disabled={retryDisabled} autoFocus={!next}
+            className={next ? undefined : s.primary}>{won ? "Play again" : "Retry"}</button>
+          {next && <button onClick={next.onClick} disabled={next.disabled} autoFocus className={s.primary}>{next.label}</button>}
+        </div>
       </section>
     </div>
   );
 }
 
 export function DesktopBattle(props: Props) {
-  const { state, stage, auto, busy, setAuto, onExit, onRetry, reward, log, playback, onTarget, targetUid, apply } = props;
+  const { state, stage, auto, busy, setAuto, onExit, onRetry, rewards, retryDisabled, next, log, playback, onTarget, targetUid, apply } = props;
   const dialog = useRef<HTMLDialogElement>(null);
   const [menu, setMenu] = useState(false);
   const { mode } = useGame();
@@ -272,7 +283,7 @@ export function DesktopBattle(props: Props) {
           </div>
           <Report log={log} />
         </footer>}
-        {state.result !== "ongoing" && <Outcome won={state.result === "victory"} reward={reward} onExit={onExit} onRetry={onRetry} />}
+        {state.result !== "ongoing" && <Outcome won={state.result === "victory"} rewards={rewards} retryDisabled={retryDisabled} next={next} onExit={onExit} onRetry={onRetry} />}
       </dialog>
     </LobbyTheme.Provider>
   );

@@ -18,7 +18,7 @@ import {
   turnOrder,
 } from "./engine";
 
-const lv = (characterId: string, level = 10): OwnedCharacter => ({ characterId, level, dupes: 0 });
+const lv = (characterId: string, level = 10): OwnedCharacter => ({ characterId, level, dupes: 0, xp: 0 });
 
 /** Fresh battle with `uid` to act now and nothing on cooldown. */
 function battle(team: OwnedCharacter[] | TeamPair[], stageId: string, actingUid = "player-0", seed = 1): BattleState {

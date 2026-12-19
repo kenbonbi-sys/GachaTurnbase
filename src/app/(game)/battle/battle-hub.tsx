@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import { GemIcon } from "@/components/gem-count";
+import { MiniStar, XpBar } from "@/components/progress-bits";
 import { Sprite } from "@/components/sprite";
+import { STAR2_GEMS, STAR3_GEMS, reserveXp } from "@/game/progression";
 import { BUDDY_ATK_BONUS, MAX_FRONT, MAX_TEAM, type TeamPair } from "@/game/battle/engine";
 import { getCharacter } from "@/game/data/characters";
 import { STAGES } from "@/game/data/stages";
@@ -50,9 +52,20 @@ function swapColumn(slots: Slots, col: number): Slots {
 /** Stage select → formation (up to 3 on the field + 3 reserves) → battle. */
 export function BattleHub() {
   const { player } = useGame();
-  const [stage, setStage] = useState<StageDef | null>(null);
-  const [slots, setSlots] = useState<Slots>(EMPTY);
-  const [battle, setBattle] = useState<{ team: TeamPair[]; seed: number } | null>(null);
+  // Start on the furthest stage you can play that you haven't cleared yet.
+  const [stage, setStage] = useState<StageDef | null>(() => {
+    if (!player) return null;
+    const done = new Set(player.clearedStages);
+    const open = STAGES.filter((s) => s.order === 1 || done.has(STAGES[s.order - 2].id));
+    return open.find((s) => !done.has(s.id)) ?? open[open.length - 1] ?? null;
+  });
+  // A player with a single character always fights with it: pre-select it.
+  const [slots, setSlots] = useState<Slots>(() =>
+    player && player.roster.length === 1 ? place(EMPTY, player.roster[0].characterId) : EMPTY,
+  );
+  // Only the seed is stored: the team is rebuilt from the latest roster for every battle,
+  // so levels gained in the last fight count in the next one.
+  const [battle, setBattle] = useState<{ seed: number } | null>(null);
   if (!player) return null;
 
   const cleared = new Set(player.clearedStages);
@@ -62,30 +75,38 @@ export function BattleHub() {
   const team = slots.map((id) => (id && roster.has(id) ? id : null));
   const picked = team.filter(Boolean).length;
 
+  const newSeed = () => ({ seed: (Math.random() * 2 ** 32) >>> 0 });
+  const pairs = (): TeamPair[] => {
+    const out: TeamPair[] = [];
+    for (let col = 0; col < MAX_FRONT; col++) {
+      const front = team[col];
+      const back = team[MAX_FRONT + col];
+      if (front) out.push({ front: roster.get(front)!, back: back ? roster.get(back)! : null });
+    }
+    return out;
+  };
+
   if (stage && battle) {
     return (
       <BattleScene
         key={battle.seed}
         stage={stage}
-        team={battle.team}
+        team={pairs()}
         seed={battle.seed}
         onExit={() => setBattle(null)}
-        onRetry={() => setBattle({ ...battle, seed: (Math.random() * 2 ** 32) >>> 0 })}
+        onRetry={() => setBattle(newSeed())}
+        nextStage={STAGES.find((s) => s.order === stage.order + 1) ?? null}
+        onNext={(next) => {
+          setStage(next);
+          setBattle(newSeed());
+        }}
       />
     );
   }
 
   const toggle = (id: string) => setSlots((s) => (s.includes(id) ? remove(s, id) : place(s, id)));
 
-  const start = () => {
-    const pairs: TeamPair[] = [];
-    for (let col = 0; col < MAX_FRONT; col++) {
-      const front = team[col];
-      const back = team[MAX_FRONT + col];
-      if (front) pairs.push({ front: roster.get(front)!, back: back ? roster.get(back)! : null });
-    }
-    setBattle({ team: pairs, seed: (Math.random() * 2 ** 32) >>> 0 });
-  };
+  const start = () => setBattle(newSeed());
 
   return (
     <div className="grid lg:grid-cols-2 gap-8">
@@ -116,14 +137,20 @@ export function BattleHub() {
                   {s.enemies.map((e) => `${getCharacter(e.characterId).name} Lv.${e.level}`).join(", ")}
                 </span>
               </span>
-              {cleared.has(s.id) ? (
-                <span className="font-pixel text-[0.5rem] text-hp">CLEARED</span>
-              ) : (
-                <span className="flex items-center gap-1 text-gem">
-                  <GemIcon size={12} />
-                  {s.firstClearGems}
+              <span className="flex flex-col items-end gap-1 shrink-0">
+                {/* Best stars so far; the next star you don't have yet shows its gems */}
+                <span className="flex" role="img" aria-label={`${player.stageStars[s.id] ?? 0} of 3 stars`}>
+                  {[1, 2, 3].map((n) => (
+                    <MiniStar key={n} on={(player.stageStars[s.id] ?? 0) >= n} />
+                  ))}
                 </span>
-              )}
+                {open && nextStarGems(s, player.stageStars[s.id] ?? 0) > 0 && (
+                  <span className="flex items-center gap-1 text-gem text-base" title="Gems for your next star">
+                    <GemIcon size={12} />+{nextStarGems(s, player.stageStars[s.id] ?? 0)}
+                  </span>
+                )}
+                <span className="text-muted text-base leading-none">+{s.xpReward} XP</span>
+              </span>
             </button>
           );
         })}
@@ -136,7 +163,8 @@ export function BattleHub() {
         <p className="text-muted text-base leading-tight">
           Up to 3 fight on the field. Each can have a reserve behind it: tag it in during the
           battle, and it steps in on its own if its partner falls. A unit with a living reserve
-          gets +{Math.round(BUDDY_ATK_BONUS * 100)}% ATK.
+          gets +{Math.round(BUDDY_ATK_BONUS * 100)}% ATK. After a win, field fighters get the stage XP
+          and reserves get half{stage ? ` (+${stage.xpReward} / +${reserveXp(stage.xpReward)} XP)` : ""}.
         </p>
 
         <div className="grid grid-cols-3 gap-3" data-testid="formation">
@@ -179,6 +207,7 @@ export function BattleHub() {
                 <span className={`font-pixel text-[0.45rem] rarity-${c.rarity}`}>
                   {c.rarity} Lv{o.level}
                 </span>
+                <XpBar level={o.level} xp={o.xp} />
               </button>
             );
           })}
@@ -256,4 +285,9 @@ function Slot({
       )}
     </button>
   );
+}
+
+/** Gems for the next star you don't have yet on this stage (0 when it has all 3). */
+function nextStarGems(s: StageDef, best: number) {
+  return best < 1 ? s.firstClearGems : best < 2 ? STAR2_GEMS : best < 3 ? STAR3_GEMS : 0;
 }

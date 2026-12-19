@@ -85,6 +85,8 @@ export interface OwnedCharacter {
   characterId: string;
   level: number;
   dupes: number;
+  /** XP inside the current level (0 at max level). */
+  xp: number;
 }
 
 export interface StageDef {
@@ -94,6 +96,10 @@ export interface StageDef {
   enemies: { characterId: string; level: number }[];
   /** Gems for the first clear. Must match the `stages` table in Supabase. */
   firstClearGems: number;
+  /** XP each fighter on the field gets for a win (reserves get half). Must match `stages.xp_reward` in Supabase. */
+  xpReward: number;
+  /** 3rd star: win before the enemy side has had more than this many turns (client only). */
+  turnLimit: number;
 }
 
 export interface BannerDef {

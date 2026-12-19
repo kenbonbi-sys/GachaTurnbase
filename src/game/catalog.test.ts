@@ -96,7 +96,7 @@ describe("online catalog", () => {
     const c = getCharacter("naruto");
     expect(c).toMatchObject({ name: "Naruto", rarity: "UR", hidden: false, baseStats: { hp: 1200, atk: 140, def: 60, spd: 112 } });
     expect(CHARACTER_LIST.map((x) => x.id)).toContain("naruto");
-    const end = simulate(createBattle([{ characterId: "naruto", level: 10, dupes: 0 }], getStage("1-1"), 3).state);
+    const end = simulate(createBattle([{ characterId: "naruto", level: 10, dupes: 0, xp: 0 }], getStage("1-1"), 3).state);
     expect(["victory", "defeat"]).toContain(end.result);
   });
 
@@ -140,7 +140,7 @@ describe("online catalog", () => {
 
   it("drops owned characters the game does not know instead of crashing screens", () => {
     const owned = [
-      { characterId: "sasuke", level: 1, dupes: 0 },
+      { characterId: "sasuke", level: 1, dupes: 0, xp: 0 },
       { characterId: "naruto", level: 3, dupes: 1 },
     ];
     expect(knownOnly(owned).map((o) => o.characterId)).toEqual(["sasuke"]); // catalog not loaded

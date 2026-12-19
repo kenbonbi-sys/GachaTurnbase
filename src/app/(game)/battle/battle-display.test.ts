@@ -5,7 +5,7 @@ import { activeTheme, arenaFor, builtInAsset } from "../../../lib/lobby-assets";
 import { playbackCues, singleTargets, tilePosition } from "./battle-display";
 
 const battle = (...team: string[]) => createBattle(
-  team.map(characterId => ({ characterId, level: 8, dupes: 0 })), getStage("1-4"), 42,
+  team.map(characterId => ({ characterId, level: 8, dupes: 0, xp: 0 })), getStage("1-4"), 42,
 ).state;
 
 describe("battle presentation", () => {

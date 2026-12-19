@@ -5,7 +5,7 @@ import { STAGES, getStage } from "./data/stages";
 import { createBattle, performAction, simulate } from "./battle/engine";
 import { rollOnce } from "./gacha";
 
-const fullTeam = CHARACTER_LIST.slice(0, 3).map((c) => ({ characterId: c.id, level: 10, dupes: 0 }));
+const fullTeam = CHARACTER_LIST.slice(0, 3).map((c) => ({ characterId: c.id, level: 10, dupes: 0, xp: 0 }));
 
 describe("battle engine", () => {
   it("is deterministic for a given seed", () => {
@@ -36,7 +36,7 @@ describe("battle engine", () => {
   });
 
   it("rejects a skill on cooldown", () => {
-    let { state } = createBattle([{ characterId: "sasuke", level: 50, dupes: 0 }], getStage("1-4"), 3);
+    let { state } = createBattle([{ characterId: "sasuke", level: 50, dupes: 0, xp: 0 }], getStage("1-4"), 3);
     // Sasuke is fastest at Lv50? Not guaranteed — play until it's Sasuke's turn.
     while (state.result === "ongoing" && state.activeUid !== "player-0") {
       state = performAction(state, { slot: "basic" }).state;

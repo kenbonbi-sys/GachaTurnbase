@@ -19,12 +19,14 @@ insert into public.banner_pool (banner_id, character_id, weight) values
   ('standard', 'kaguya', 1)
 on conflict (banner_id, character_id) do nothing;
 
-insert into public.stages (id, name, sort_order, first_clear_gems) values
-  ('1-1', 'Forest Outskirts', 1, 160),
-  ('1-2', 'Hidden Hideout', 2, 160),
-  ('1-3', 'Valley of the End', 3, 320),
-  ('1-4', 'Moon Palace', 4, 480)
+-- xp_reward needs migration 20261220000500_progression.sql
+insert into public.stages (id, name, sort_order, first_clear_gems, xp_reward) values
+  ('1-1', 'Forest Outskirts', 1, 160, 40),
+  ('1-2', 'Hidden Hideout', 2, 160, 60),
+  ('1-3', 'Valley of the End', 3, 320, 100),
+  ('1-4', 'Moon Palace', 4, 480, 150)
 on conflict (id) do update set
   name = excluded.name,
   sort_order = excluded.sort_order,
-  first_clear_gems = excluded.first_clear_gems;
+  first_clear_gems = excluded.first_clear_gems,
+  xp_reward = excluded.xp_reward;

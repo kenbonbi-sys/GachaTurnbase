@@ -3,7 +3,7 @@ import { applyBannerCatalog, type BannerRow, type PoolRow } from "@/game/data/ba
 import { CHARACTERS, applyCatalog, knownOnly, type CatalogRow } from "@/game/data/characters";
 import type { PullResult, Rarity } from "@/game/types";
 import { getSupabase } from "@/lib/supabase/client";
-import type { GameApi, PlayerData } from "./types";
+import type { BattleReward, GameApi, PlayerData } from "./types";
 
 // Shared in-flight promise: concurrent callers (e.g. React StrictMode running effects twice)
 // must not each create their own anonymous account.
@@ -113,9 +113,9 @@ export function createSupabaseApi(): GameApi {
       const [, profile, roster, pity, clears] = await Promise.all([
         loadCatalog(), // must finish before the UI draws sprites / stats
         supabase.from("profiles").select("display_name, gems").eq("id", userId).single(),
-        supabase.from("user_characters").select("character_id, level, dupes").eq("user_id", userId),
+        supabase.from("user_characters").select("character_id, level, dupes, xp").eq("user_id", userId),
         supabase.from("gacha_pity").select("banner_id, pulls_since_ssr").eq("user_id", userId),
-        supabase.from("stage_clears").select("stage_id").eq("user_id", userId),
+        supabase.from("stage_clears").select("stage_id, stars").eq("user_id", userId),
       ]);
       for (const r of [profile, roster, pity, clears]) if (r.error) throw r.error;
 
@@ -127,10 +127,12 @@ export function createSupabaseApi(): GameApi {
             characterId: r.character_id,
             level: r.level,
             dupes: r.dupes,
+            xp: r.xp ?? 0,
           })),
         ),
         pity: Object.fromEntries(pity.data!.map((p) => [p.banner_id, p.pulls_since_ssr])),
         clearedStages: clears.data!.map((c) => c.stage_id),
+        stageStars: Object.fromEntries(clears.data!.map((c) => [c.stage_id, c.stars ?? 1])),
       };
     },
 
@@ -146,11 +148,17 @@ export function createSupabaseApi(): GameApi {
       );
     },
 
-    async claimStageClear(stageId) {
+    async claimBattle(stageId, fieldIds, reserveIds, stars, battleId) {
       await ensureSession();
-      const { data, error } = await supabase.rpc("claim_stage_clear", { p_stage_id: stageId });
+      const { data, error } = await supabase.rpc("claim_battle_result_v2", {
+        p_stage_id: stageId,
+        p_field: fieldIds,
+        p_reserve: reserveIds,
+        p_stars: stars,
+        p_battle_id: battleId,
+      });
       if (error) throw new Error(error.message);
-      return data as number;
+      return data as BattleReward;
     },
 
     async reset() {

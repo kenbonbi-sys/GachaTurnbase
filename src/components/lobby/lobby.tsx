@@ -9,6 +9,7 @@ import { scaledStats } from "@/game/battle/engine";
 import { BANNERS } from "@/game/data/banners";
 import { CHARACTER_LIST, getCharacter } from "@/game/data/characters";
 import { STAGES } from "@/game/data/stages";
+import { STAR2_GEMS, STAR3_GEMS } from "@/game/progression";
 import type { OwnedCharacter } from "@/game/types";
 import type { PlayerData } from "@/lib/api/types";
 import { useGame } from "@/lib/game-context";
@@ -30,7 +31,7 @@ function formatK(n: number) {
 function PlayerCard({ player, leader, offline }: { player: PlayerData; leader?: OwnedCharacter; offline: boolean }) {
   const total = player.roster.reduce((sum, o) => sum + power(o), 0);
   const maxPower = CHARACTER_LIST.reduce(
-    (sum, c) => sum + power(player.roster.find(o => o.characterId === c.id) ?? { characterId: c.id, level: 1, dupes: 0 }),
+    (sum, c) => sum + power(player.roster.find(o => o.characterId === c.id) ?? { characterId: c.id, level: 1, dupes: 0, xp: 0 }),
     0,
   );
   return (
@@ -77,7 +78,11 @@ function Currencies({ gems }: { gems: number }) {
 function Chapter({ player }: { player: PlayerData }) {
   const cleared = new Set(player.clearedStages);
   const next = STAGES.find(stage => !cleared.has(stage.id));
-  const done = STAGES.filter(stage => cleared.has(stage.id)).length;
+  // Stars over the whole chapter (3 per stage); the gems shown are for your next star on the next stage to play.
+  const stars = STAGES.reduce((sum, stage) => sum + (player.stageStars[stage.id] ?? 0), 0);
+  const target = next ?? STAGES.find(stage => (player.stageStars[stage.id] ?? 0) < 3);
+  const best = target ? player.stageStars[target.id] ?? 0 : 3;
+  const gems = !target ? 0 : best < 1 ? target.firstClearGems : best < 2 ? STAR2_GEMS : STAR3_GEMS;
   return (
     <Link href="/battle" className={s.chapter}>
       <span className={s.details}>
@@ -85,10 +90,10 @@ function Chapter({ player }: { player: PlayerData }) {
         {next ? "Stage " + next.id + " · " + next.name : "Chapter complete!"}
         <span className={s.steps}>
           <span>{STAGES.map(stage => <i key={stage.id} data-done={cleared.has(stage.id)} />)}</span>
-          {done}/{STAGES.length}
+          <span title="Stars earned in this chapter">★ {stars}/{STAGES.length * 3}</span>
         </span>
       </span>
-      <span className={s.reward}><PixelIcon name="gem" />{next?.firstClearGems ?? "✓"}</span>
+      <span className={s.reward}><PixelIcon name="gem" />{gems > 0 ? gems : "✓"}</span>
       <PixelIcon name="arrow" />
     </Link>
   );

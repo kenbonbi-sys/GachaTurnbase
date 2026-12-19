@@ -11,8 +11,8 @@ import { activeTheme, formats, isArena, isBackdrop, maxSide, slotKeys, slots, ty
 import { lobbyLibrary } from "@/lib/lobby-library";
 
 const previewPlayer = {
-  displayName: "Shinobi", gems: STARTING_GEMS, pity: {}, clearedStages: [],
-  roster: [{ characterId: STARTER_CHARACTER, level: 1, dupes: 0 }],
+  displayName: "Shinobi", gems: STARTING_GEMS, pity: {}, clearedStages: [], stageStars: {},
+  roster: [{ characterId: STARTER_CHARACTER, level: 1, dupes: 0, xp: 0 }],
 };
 
 export function LobbyEditor({ client }: { client?: SupabaseClient }) {

@@ -9,6 +9,8 @@ export const STAGES: StageDef[] = [
     order: 1,
     enemies: [{ characterId: "sasuke", level: 1 }],
     firstClearGems: 160,
+    xpReward: 40,
+    turnLimit: 4,
   },
   {
     id: "1-2",
@@ -19,6 +21,8 @@ export const STAGES: StageDef[] = [
       { characterId: "itachi", level: 2 },
     ],
     firstClearGems: 160,
+    xpReward: 60,
+    turnLimit: 8,
   },
   {
     id: "1-3",
@@ -29,6 +33,8 @@ export const STAGES: StageDef[] = [
       { characterId: "madara", level: 4 },
     ],
     firstClearGems: 320,
+    xpReward: 100,
+    turnLimit: 12,
   },
   {
     id: "1-4",
@@ -40,6 +46,8 @@ export const STAGES: StageDef[] = [
       { characterId: "itachi", level: 6 },
     ],
     firstClearGems: 480,
+    xpReward: 150,
+    turnLimit: 19,
   },
 ];
 

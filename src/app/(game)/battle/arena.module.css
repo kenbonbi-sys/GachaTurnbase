@@ -219,15 +219,18 @@
 .end {display:grid;place-items:center;position:absolute;inset:0;background:#0e0829aa;z-index:12;
   animation:show .25s .52s both}
 @keyframes show {0%{opacity:0;visibility:hidden}to{opacity:1;visibility:visible}}
-.result {width:22em;text-align:center;padding:1.6em}
+.result {width:min(34em,92vw);max-height:92vh;overflow-y:auto;text-align:center;padding:1.6em}
 .result > img {width:4em;margin:auto}
 .result h2 {font-size:3.2em;letter-spacing:.04em;color:var(--red)}
 .result[data-won=true] h2 {color:var(--gold)}
-.result p {display:flex;align-items:center;justify-content:center;gap:.32em;margin-top:.4em;font-size:1.22em}
-.result p img {width:1em}
-.result div {display:flex;gap:.8em;margin-top:1.3em}
-.result button {flex:1;font-size:1.22em;padding:.4em;background:#393158;box-shadow:inset 0 -.16em #271e49,0 0 0 var(--border) var(--line)}
-.result button + button {color:#361525;text-shadow:none;background:linear-gradient(#ffce4b,#ff962b);
+.result > p {display:flex;align-items:center;justify-content:center;gap:.32em;margin-top:.4em;font-size:1.22em}
+.result > p img {width:1em}
+.result .buttons {display:flex;gap:.8em;margin-top:1.3em}
+/* Stars, gems and XP after a win (the game's pixel UI), a bit smaller inside the result card. */
+.rewards {margin-top:.6em;font-size:.8em;line-height:1.2}
+.result button:disabled {opacity:.5;cursor:not-allowed}
+.result .buttons button {flex:1;font-size:1.22em;padding:.4em;background:#393158;box-shadow:inset 0 -.16em #271e49,0 0 0 var(--border) var(--line)}
+.result .buttons button.primary {color:#361525;text-shadow:none;background:linear-gradient(#ffce4b,#ff962b);
   box-shadow:inset 0 -.16em #cf5417,0 0 0 var(--border) #ffcb69}
 @media (prefers-reduced-motion:reduce) {
   .arena .motion,.motion > span,.arena .vitals::before,.arena .spell,.end {animation:none}

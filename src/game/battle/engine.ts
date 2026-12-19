@@ -122,6 +122,8 @@ export interface BattleState {
   units: BattleUnit[];
   activeUid: string | null;
   turn: number;
+  /** Turns the enemy side has had (stunned ones too). Used for the 3rd star: a stronger team ends it sooner. */
+  enemyTurns: number;
   result: "ongoing" | "victory" | "defeat";
   rngState: number;
 }
@@ -208,11 +210,12 @@ export function createBattle(team: OwnedCharacter[] | TeamPair[], stage: StageDe
     units: [
       ...playerUnits,
       ...stage.enemies.map((e, i) =>
-        makeUnit("enemy", i, { characterId: e.characterId, level: e.level, dupes: 0 }),
+        makeUnit("enemy", i, { characterId: e.characterId, level: e.level, dupes: 0, xp: 0 }),
       ),
     ],
     activeUid: null,
     turn: 0,
+    enemyTurns: 0,
     result: "ongoing",
     rngState: seed >>> 0,
   };
@@ -396,6 +399,7 @@ function advance(state: BattleState, events: BattleEvent[]) {
     const elapsed = next.actionValue;
     for (const u of alive) u.actionValue -= elapsed;
     state.turn += 1;
+    if (next.side === "enemy") state.enemyTurns += 1;
     state.activeUid = next.uid;
     events.push({ type: "turn_start", uid: next.uid });
 

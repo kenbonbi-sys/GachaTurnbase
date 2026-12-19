@@ -5,7 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { PullResult } from "@/game/types";
 import { createLocalApi } from "./api/local-api";
 import { createSupabaseApi, invalidateCatalog } from "./api/supabase-api";
-import type { GameApi, PlayerData } from "./api/types";
+import type { BattleReward, GameApi, PlayerData } from "./api/types";
 import { isSupabaseConfigured } from "./supabase/client";
 
 interface GameContextValue {
@@ -14,7 +14,7 @@ interface GameContextValue {
   error: string | null;
   refresh(): Promise<void>;
   pull(bannerId: string, count: 1 | 10): Promise<PullResult[]>;
-  claimStageClear(stageId: string): Promise<number>;
+  claimBattle(stageId: string, fieldIds: string[], reserveIds: string[], stars: number, battleId: string): Promise<BattleReward>;
   reset(): Promise<void>;
 }
 
@@ -64,10 +64,16 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
         await refresh();
         return results;
       },
-      async claimStageClear(stageId) {
-        const gems = await api.claimStageClear(stageId);
-        await refresh();
-        return gems;
+      async claimBattle(stageId, fieldIds, reserveIds, stars, battleId) {
+        const reward = await api.claimBattle(stageId, fieldIds, reserveIds, stars, battleId);
+        // The reward is already saved: a failed reload must not replace the victory screen
+        // with the connection-error page. The next successful load catches up.
+        try {
+          setPlayer(await api.load());
+        } catch (e) {
+          console.warn("[game] reload after battle failed", e);
+        }
+        return reward;
       },
       async reset() {
         await api.reset();

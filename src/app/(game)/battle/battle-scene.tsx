@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import Link from "next/link";
 import { DesktopBattle } from "./desktop-battle";
 import { desktopQuery, type Playback } from "./battle-display";
-import { GemIcon } from "@/components/gem-count";
+import { WonPanel } from "./battle-rewards";
 import { Sprite } from "@/components/sprite";
 import {
   type BattleEvent,
@@ -24,7 +25,9 @@ import {
   performAction,
   skillOf,
 } from "@/game/battle/engine";
+import { computeStars } from "@/game/progression";
 import type { OwnedCharacter, StageDef } from "@/game/types";
+import type { BattleReward } from "@/lib/api/types";
 import { useGame } from "@/lib/game-context";
 
 const ENEMY_DELAY_MS = 750;
@@ -52,10 +55,42 @@ interface Props {
   seed: number;
   onExit(): void;
   onRetry(): void;
+  /** Stage after this one (null on the last stage): offered as the main button after a win. */
+  nextStage: StageDef | null;
+  onNext(next: StageDef): void;
 }
 
-export function BattleScene({ stage, team, seed, onExit, onRetry }: Props) {
-  const { claimStageClear } = useGame();
+/** A unique id per battle. crypto.randomUUID only exists on https/localhost, so fall back on plain http (LAN). */
+function newBattleId(): string {
+  if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  const b = crypto.getRandomValues(new Uint8Array(16));
+  b[6] = (b[6] & 0x0f) | 0x40;
+  b[8] = (b[8] & 0x3f) | 0x80;
+  const h = [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+}
+
+/**
+ * Who earns XP, from the formation the battle STARTED with (tag-ins don't change it):
+ * the field fighters get the stage XP, their reserves half. A plain list = first 3 on the field.
+ */
+function xpSplit(team: OwnedCharacter[] | TeamPair[]): { field: string[]; reserve: string[] } {
+  const list = team as (OwnedCharacter | TeamPair)[];
+  if (list.length > 0 && "front" in list[0]) {
+    const pairs = list as TeamPair[];
+    return {
+      field: pairs.map((p) => p.front.characterId),
+      reserve: pairs.flatMap((p) => (p.back ? [p.back.characterId] : [])),
+    };
+  }
+  const ids = (list as OwnedCharacter[]).map((c) => c.characterId);
+  return { field: ids.slice(0, 3), reserve: ids.slice(3) };
+}
+
+export function BattleScene({ stage, team, seed, onExit, onRetry, nextStage, onNext }: Props) {
+  const { claimBattle } = useGame();
+  // One id per battle, so a retried save can never pay out twice.
+  const [battleId] = useState(newBattleId);
   const desktop = useSyncExternalStore(subscribeDesktop, desktopSnapshot, serverSnapshot);
   const [playback, setPlayback] = useState<Playback>();
   const [state, setState] = useState<BattleState>(() => createBattle(team, stage, seed).state);
@@ -65,7 +100,9 @@ export function BattleScene({ stage, team, seed, onExit, onRetry }: Props) {
   const [log, setLog] = useState<string[]>([]);
   const [floaters, setFloaters] = useState<Floater[]>([]);
   const [fx, setFx] = useState<{ attacker?: string; hit: string[] }>({ hit: [] });
-  const [reward, setReward] = useState<number | null>(null);
+  const [reward, setReward] = useState<BattleReward | null>(null);
+  const [claimError, setClaimError] = useState<string | null>(null);
+  const [leaving, setLeaving] = useState(false);
   const floaterId = useRef(0);
   const claimed = useRef(false);
 
@@ -164,14 +201,37 @@ export function BattleScene({ stage, team, seed, onExit, onRetry }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- apply is recreated every render
   }, [state, auto, busy]);
 
-  // Grant first-clear reward once.
+  const starCheck = computeStars(state, stage);
+
+  // Save the win once (stars, gems, XP). A failure is shown as a failure, with a retry.
+  const claim = () => {
+    setClaimError(null);
+    const { field, reserve } = xpSplit(team);
+    claimBattle(stage.id, field, reserve, starCheck.stars, battleId)
+      .then(setReward)
+      .catch((e: unknown) => {
+        console.warn("[battle] saving the win failed", e);
+        setClaimError("Couldn't save this win. Check your connection, then tap Retry saving.");
+      });
+  };
   useEffect(() => {
     if (state.result !== "victory" || claimed.current) return;
     claimed.current = true;
-    claimStageClear(stage.id)
-      .then(setReward)
-      .catch(() => setReward(0));
-  }, [state.result, stage.id, claimStageClear]);
+    claim();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- claim is recreated every render
+  }, [state.result]);
+
+  const won = state.result === "victory";
+  const wonPanel = won ? (
+    <WonPanel check={starCheck} limit={stage.turnLimit} reward={reward} error={claimError} onRetryClaim={claim} />
+  ) : null;
+  // Next and Retry wait until the win is saved: the next stage only unlocks once this one is recorded.
+  const goNext = nextStage && won ? () => {
+    if (leaving) return;
+    setLeaving(true);
+    onNext(nextStage);
+  } : undefined;
+  const waiting = won && !reward;
 
   const enemies = living(state, "enemy");
   const target =
@@ -180,8 +240,9 @@ export function BattleScene({ stage, team, seed, onExit, onRetry }: Props) {
   if (desktop) {
     return (
       <DesktopBattle state={state} stage={stage} playback={playback} auto={auto} busy={busy}
-        targetUid={targetUid} reward={reward} log={log} setAuto={setAuto} onTarget={setTargetUid}
-        apply={apply} onRetry={onRetry} onExit={onExit} />
+        targetUid={targetUid} rewards={wonPanel} log={log} setAuto={setAuto} onTarget={setTargetUid}
+        apply={apply} onRetry={onRetry} onExit={onExit} retryDisabled={waiting}
+        next={goNext && nextStage ? { label: `Next: ${nextStage.id}`, disabled: waiting || leaving, onClick: goNext } : undefined} />
     );
   }
 
@@ -232,26 +293,34 @@ export function BattleScene({ stage, team, seed, onExit, onRetry }: Props) {
         </div>
 
         {state.result !== "ongoing" && (
-          <div className="absolute inset-0 bg-ink/75 flex flex-col items-center justify-center gap-6">
+          <div className="absolute inset-0 z-10 bg-ink/85 flex flex-col items-center justify-center-safe gap-4 overflow-y-auto px-2 py-4">
             <p className={`pixel-title text-3xl ${state.result === "victory" ? "text-ssr" : "text-crimson"}`}>
               {state.result === "victory" ? "VICTORY" : "DEFEAT"}
             </p>
-            {state.result === "victory" && (
-              <p className="flex items-center gap-2 text-gem">
-                {reward === null ? (
-                  "Claiming reward..."
-                ) : reward > 0 ? (
-                  <>
-                    First clear: <GemIcon /> +{reward}
-                  </>
-                ) : (
-                  "Already cleared — no gems this time"
-                )}
+            {wonPanel}
+            {state.result === "defeat" && (
+              <p className="text-center max-w-xs leading-tight">
+                Enemies too strong? Level up on earlier stages, add reserves, or{" "}
+                <Link href="/gacha" className="text-gem underline underline-offset-4">
+                  summon more fighters
+                </Link>
+                .
               </p>
             )}
-            <div className="flex gap-6">
-              <button className="pixel-btn" onClick={onRetry}>
-                Retry
+            <div className="flex flex-wrap justify-center gap-6">
+              {goNext && nextStage && (
+                <button className="pixel-btn" onClick={goNext} disabled={waiting || leaving} autoFocus>
+                  Next: {nextStage.id}
+                </button>
+              )}
+              {/* Playing a stage again stays possible after a win: it is how you earn its other stars. */}
+              <button
+                className={`pixel-btn ${goNext ? "secondary" : ""}`}
+                onClick={onRetry}
+                disabled={waiting}
+                autoFocus={!goNext}
+              >
+                {won ? "Play again" : "Retry"}
               </button>
               <button className="pixel-btn secondary" onClick={onExit}>
                 Back

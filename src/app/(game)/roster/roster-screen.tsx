@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { XpBar } from "@/components/progress-bits";
 import { Sprite } from "@/components/sprite";
 import { scaledStats } from "@/game/battle/engine";
 import { CHARACTER_LIST, getCharacter } from "@/game/data/characters";
@@ -66,6 +67,12 @@ export function RosterScreen() {
             <h2 className="pixel-title text-base">{c.name}</h2>
             <p className="text-muted leading-none">{c.title}</p>
             <p className="text-muted leading-none capitalize">{c.role}</p>
+            {owned && (
+              <div className="pt-1 space-y-1">
+                <p className="leading-none">Lv.{owned.level}</p>
+                <XpBar level={owned.level} xp={owned.xp} wide />
+              </div>
+            )}
           </div>
         </div>
         <dl className="grid grid-cols-4 gap-2 text-center">
