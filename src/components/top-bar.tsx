@@ -19,11 +19,11 @@ export function TopBar() {
 
   return (
     <header className="sticky top-0 z-20 bg-ink/90 backdrop-blur border-b-4 border-ink">
-      <div className="max-w-6xl mx-auto px-4 h-16 flex items-center gap-6">
-        <Link href="/home" className="pixel-title text-sm text-ssr tracking-wider">
+      <div className="max-w-6xl mx-auto px-4 min-h-16 py-3 flex flex-wrap items-center gap-3 md:gap-6">
+        <Link href="/home" className="pixel-title text-[.65rem] sm:text-sm text-ssr tracking-wider">
           ANIME BATTLE
         </Link>
-        <nav className="flex gap-4 font-pixel text-[0.6rem]">
+        <nav className="flex max-md:order-last max-md:w-full flex-wrap gap-4 font-pixel text-[0.6rem]">
           {NAV.map((n) => (
             <Link
               key={n.href}

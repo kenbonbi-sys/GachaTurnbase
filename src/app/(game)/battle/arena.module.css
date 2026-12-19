@@ -1,0 +1,235 @@
+/* PC battle. All geometry is relative to the actual play area. */
+.arena {
+  --u: min(1vw, 1.86dvh);
+  --ink:#08071b;
+  --cream:#fff4dc;
+  --line:#675d99;
+  --gold:#ffce4b;
+  --aqua:#67eaff;
+  --green:#51f1ab;
+  --red:#ff6574;
+  --border: max(1px, calc(.145 * var(--u)));
+  --gap:calc(1.55 * var(--u));
+  width:100vw;
+  height:100dvh;
+  max-width:none;
+  max-height:none;
+  padding:0;
+  margin:0;
+  border:0;
+  overflow:hidden;
+  isolation:isolate;
+  color:var(--cream);
+  background:#14142c;
+  text-shadow:0 var(--border) var(--ink);
+  font-size:calc(1.55 * var(--u));
+  line-height:.95;
+  letter-spacing:.015em;
+  user-select:none;
+}
+.arena::backdrop { background:#100e25; }
+.arena :is(b,strong,h1,h2) {font-weight:400}
+.arena img { image-rendering:pixelated; }
+.arena button { cursor:pointer; color:inherit; text-shadow:inherit; letter-spacing:inherit; }
+.arena button:disabled, .arena button[aria-disabled=true] {cursor:default}
+.arena button:focus-visible {outline:var(--border) solid #fff;outline-offset:var(--border)}
+.arena button:not(:disabled,[aria-disabled=true],.skill):hover {filter:brightness(1.16)}
+.arena .scenery {position:absolute; z-index:-3; width:100%; height:94%; object-fit:cover; object-position:50% 62%}
+.arena::before {
+  content:""; position:absolute; inset:0; z-index:-2;
+  background:linear-gradient(180deg,#0b08259e,transparent 23%,transparent 72%,#110c29c7 87%,#0c0921 94%),
+    linear-gradient(90deg,#10092650,transparent 38% 62%,#10092650);
+}
+.arena:has(.spell[data-ultimate=true])::before {background-color:#0c082b80}
+.top, .dock {
+  position:absolute; z-index:6; left:var(--gap); right:var(--gap);
+  display:grid; grid-template-columns:1fr auto 1fr; gap:.56em;
+}
+.top {top:var(--gap);align-items:start}
+.arena :is(.stage,.queue,.controls,.actor,.commands,.report,.result,.tooltip,.spell) {
+  position:relative;
+  border-radius:.5em;
+  background:linear-gradient(125deg,#211b3cf5,#0d0d26fa 55%,#171534f7);
+  box-shadow:0 calc(2.6 * var(--border)) #08051ae0;
+}
+.arena :is(.stage,.queue,.controls,.actor,.commands,.report,.result,.tooltip,.spell)::after {
+  content:"";position:absolute;inset:0;z-index:2;pointer-events:none;
+  border:calc(var(--u) * 1.42) solid transparent;
+  border-image:url("/lobby/frame.svg") 12 stretch;
+}
+.stage, .queue, .controls { display:flex; align-items:center; height:3.96em; }
+.stage { justify-self:start; padding:0 1.15em 0 .85em; gap:.65em; font-size:1em; }
+.stage img {width:2.45em; height:2.45em; filter:drop-shadow(0 .12em var(--ink))}
+.stage span {display:grid; gap:.12em; font-size:1.24em}
+.stage small { font-size:.67em; letter-spacing:.09em; color:var(--gold); }
+.face { position:relative; display:block; overflow:hidden; flex:none; aspect-ratio:1; width:2.38em;
+  border:var(--border) solid var(--team); box-shadow:0 0 0 var(--border) var(--ink); background:linear-gradient(150deg,#181639,#2f7885); }
+.arena [data-side="enemy"] {--team:var(--red)}
+.arena [data-side="player"] {--team:var(--green)}
+.face[data-side="enemy"] {background:linear-gradient(140deg,#331832,#9c344d)}
+.face img {position:absolute; left:50%; translate:-50% -3%; max-width:none; }
+.queue {gap:.4em; padding:0 .94em;justify-self:center}
+.turn { display:grid;text-align:center;font-size:.83em;color:#c5b7ed; padding-right:.4em;gap:.04em}
+.turn b {font-size:1.65em;color:var(--gold)}
+.turn + .face {width:2.85em;border-color:var(--gold);box-shadow:0 0 0 var(--border) var(--ink),0 0 .5em #fbae454d}
+.chevron {color:var(--gold);font-size:1.4em}
+.controls {justify-self:end;height:3.05em;padding:.5em .64em}
+.controls button {display:flex;align-items:center;justify-content:center;gap:.4em;height:100%;padding:0 .6em;}
+.controls button + button {border-left:var(--border) solid #433960}
+.controls button[aria-pressed=true] {color:var(--green)}
+.controls button[aria-pressed=true] .play {background:var(--green)}
+.controls button:hover, .report button:hover {color:var(--gold)}
+.play {width:.74em;height:.77em;clip-path:polygon(0 0,50% 40%,50% 0,100% 50%,50% 100%,50% 60%,0 100%);background:var(--gold)}
+.exit {color:#ffa28c; font:700 .91em monospace;transform:scaleX(-1)}
+.menuIcon {width:.85em;height:.12em;background:currentColor;box-shadow:0 .27em,0 -.27em}
+.menu {position:absolute;inset:calc(var(--gap) + 4.3em) 0 auto;z-index:10; font-family:var(--font-pixel-body),monospace; font-size:20px}
+.arena .spell {position:absolute;z-index:4;left:50%;top:16%;translate:-50%;padding:.52em 1.2em;color:var(--gold);font-size:1.24em;pointer-events:none;animation:cast 450ms steps(5) both}
+@keyframes cast {from{opacity:0;scale:.85}25%,88%{opacity:1;scale:1}to{opacity:0}}
+/* Opposing rows have stable slots. Vital bars do not move with attacks. */
+.field {position:absolute;inset:auto 3.2% 28.8% 3.2%;display:flex;justify-content:space-between;align-items:end}
+.line {display:flex;justify-content:center;align-items:end;gap:1.15vw;width:41%}
+.line:first-child {flex-direction:row-reverse}
+.column {position:relative;width:min(11.6vw,22.6dvh);flex:none;--aim:var(--gold);--direction:1}
+.column[data-side="enemy"] {--direction:-1}
+.column[data-selected=true] {--aim:#ff586b}
+.fighter {display:flex;width:100%;align-items:center;flex-direction:column;position:relative}
+.vitals {position:relative; z-index:4; display:block; width:100%; padding:.26em .42em .38em;
+  background:linear-gradient(120deg,#221e40ec,#100d27f5);border:var(--border) solid #8179ac;
+  box-shadow:0 0 0 var(--border) var(--ink),0 calc(2 * var(--border)) 0 var(--border) #09091b85;margin-bottom:1.5em}
+.unitName {display:flex;align-items:baseline;justify-content:space-between;margin-bottom:.13em;font-size:1.01em}
+.unitName small {font-size:.74em;color:#ded2ff}
+.readout {display:none;position:absolute;inset:.28em .36em auto;background:#14132e;text-align:center;color:var(--cream);font-size:.94em}
+.fighter:is(:hover,:focus-visible) .readout {display:block;line-height:1.1}
+.gauges {display:grid;gap:.13em}
+.gauges > span {display:block;height:.45em;background:#362d4d;box-shadow:0 0 0 var(--border) #07061a}
+.gauges > span + span {height:.24em}
+.gauges i {display:block;height:100%;background:var(--team);box-shadow:inset 0 var(--border) #fff7,inset 0 calc(-1 * var(--border)) #0003;transition:width .26s .1s steps(10)}
+.gauges > span + span i {background:#50bfff}
+.gauges > span[data-low=true] i {background:#ff9847}
+.statuses {display:flex;align-items:center;justify-content:center;position:absolute;top:calc(100% + .28em);left:-10%;width:120%;gap:.1em;}
+.statuses > span {display:flex;align-items:center;background:#0b0924ed; padding:.05em .15em;font-size:.78em;box-shadow:0 0 0 1px var(--ink)}
+.statuses svg {width:.96em;height:.96em}
+.figure {position:relative;display:block;width:100%;height:min(30dvh,15.4vw);pointer-events:none;}
+.motion,.motion > span {display:flex;align-items:end;justify-content:center;height:100%}
+.motion {position:relative;z-index:1}
+.motion img {max-width:none}
+.motion > span {filter:drop-shadow(0 0 .05em #080615) drop-shadow(0 .1em .23em #0c061c70)}
+.ground {position:absolute;bottom:-.46em;width:80%;height:.95em;background:#0b0928ab;border-radius:50%;box-shadow:0 0 .2em #100c2688}
+.column:is([data-active=true],[data-selected=true]) .ground {
+  width:98%;bottom:-.6em;height:1.34em;border:var(--border) solid var(--aim);
+  box-shadow:0 0 .36em var(--aim),inset 0 0 .35em var(--aim);background:#120c29b8;
+}
+.column:is([data-active=true],[data-selected=true]) .vitals {border-color:var(--aim)}
+.column:is([data-active=true],[data-selected=true]) .vitals::before {
+  content:"";position:absolute;background:var(--aim);width:1.22em;height:.95em;left:50%;translate:-50%;bottom:calc(100% + .35em);
+  clip-path:polygon(0 0,50% 23%,100% 0,100% 28%,50% 100%,0 28%);animation:point .7s steps(4) infinite alternate;
+}
+@keyframes point {to {transform:translateY(-.28em)}}
+.column[data-side="enemy"]:is([data-selected=true],:has(.fighter:enabled:hover)) .figure::before {
+  content:"";position:absolute;inset:5% -1% 7%;z-index:2;--mark:linear-gradient(#ff6068 0 0);
+  background:var(--mark) left top, var(--mark) right top,var(--mark) left bottom,var(--mark) right bottom,
+    var(--mark) left top, var(--mark) right top,var(--mark) left bottom,var(--mark) right bottom;
+  background-size:18% .14em,18% .14em,18% .14em,18% .14em,.14em 12%,.14em 12%,.14em 12%,.14em 12%;
+  background-repeat:no-repeat;filter:drop-shadow(0 .09em var(--ink));
+}
+.column[data-guarded=true] .figure::after {content:"";position:absolute;inset:0 2%;border-radius:50%;
+  box-shadow:0 0 .45em #9276ff,inset 0 0 1em #9470ffbf; border:var(--border) solid #ddccffbb;}
+.column[data-dead=true] :is(.motion,.vitals),.reserve[data-dead=true] {opacity:.48;filter:grayscale(1)}
+.reserve {position:absolute;top:calc(100% + .95em);left:4%;width:92%;display:flex;align-items:center;gap:.38em;
+  background:#120e28f7;box-shadow:0 0 0 var(--border) var(--ink);padding:.18em .38em .18em .18em;font-size:.83em;}
+.reserve .face {width:2.05em}
+.reserve > div {flex:1;min-width:0}
+.reserve[data-dead=true] > div > span:first-child {white-space:nowrap;font-size:.86em}
+.reserve .gauges {font-size:.63em;margin-top:.25em}
+.motion[data-cast="basic"] {animation:strike .34s steps(7) both}
+.motion[data-cast="skill"],.motion[data-cast="ultimate"] {animation:power .41s steps(6) both}
+.motion[data-hit=true] {animation:hit .3s .1s steps(6)}
+.motion[data-enter=true] {animation:enter .24s .13s steps(5) both}
+@keyframes strike {
+  18% {transform:translateX(calc(var(--direction) * -.72em))}
+  46%,58% { transform:translateX(calc(var(--direction) * 2em)) skewX(calc(var(--direction) * -6deg));filter:drop-shadow(0 0 .34em #9cfaff)}
+}
+@keyframes power {40% {transform:translateY(-.75em);filter:brightness(1.6) drop-shadow(0 0 .4em #77faff)}}
+@keyframes hit {24% {transform:translateX(calc(var(--direction) * -.6em));filter:brightness(3)}58%{transform:translateX(.18em)}}
+@keyframes enter {from {opacity:0;transform:translateX(-1.2em);filter:brightness(2.6)}}
+
+/* Command bar */
+.dock {
+  bottom:var(--gap);
+  grid-template-columns:minmax(0,1fr) 2.18fr minmax(0,1fr);
+  --bar:5.86em;
+  height:var(--bar);
+  pointer-events:none;
+}
+.dock > * {height:var(--bar);min-width:0;pointer-events:auto}
+.actor {display:flex;align-items:center;padding:.65em .85em;gap:.8em}
+.actor .face {width:4.2em}
+.actor div {display:grid;line-height:1;gap:.08em}
+.actor small {font-size:.8em;color:var(--gold);letter-spacing:.08em}
+.actor strong {font-size:1.45em}
+.actor div span {font-size:.91em;color:var(--team)}
+.actor div span:last-child {color:var(--aqua)}
+.commands {display:grid;grid-template-columns:repeat(4,1fr);padding:.5em .62em;gap:.4em;}
+.arena .skill {
+  --tone:#6fdcff;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.09em;
+  position:relative;
+  background:linear-gradient(to top,color-mix(in srgb,var(--tone) 18%,#161431),#12102b);
+  box-shadow:inset 0 0 0 var(--border) color-mix(in srgb,var(--tone) 62%,#201739),
+    inset 0 -.2em #09091e,0 0 0 1px #070716;
+  border-radius:.18em;
+}
+.skill[data-slot="skill"] {--tone:#c39aff}
+.skill[data-slot="ultimate"] {--tone:var(--gold)}
+.skill[data-slot="swap"] {--tone:var(--green)}
+.skill[data-locked=true] {--tone:#bcb7da}
+.skill[data-locked=true] :is(.tile,img) {filter:saturate(.42) brightness(.76)}
+.skill[aria-disabled=false]:is(:hover,:focus-visible) {
+  outline:var(--border) solid var(--tone);outline-offset:0;
+  box-shadow:inset 0 0 1.1em color-mix(in srgb,var(--tone) 35%,transparent);
+}
+.skill[aria-disabled=false]:active {box-shadow:inset 0 0 .8em var(--ink)}
+.skill kbd {position:absolute;left:.4em;top:.4em;font:inherit;font-size:.76em;width:1.16em;line-height:1.1;
+  color:var(--tone);background:var(--ink);border:1px solid currentColor}
+.skill .tile,.skill .face,.skill > img {
+  height:2.42em;width:2.42em;
+  width:round(down,2.42em,1px);height:round(down,2.42em,1px);
+  image-rendering:pixelated;object-fit:contain;
+}
+.tile {background:url("/battle/skills.webp") no-repeat;background-size:400% 300%;box-shadow:0 0 0 var(--border) var(--ink)}
+.skillName {font-size:.96em;white-space:nowrap}
+.skill small {font-size:.78em;color:var(--tone)}
+.arena .tooltip {
+  display:none;position:fixed;z-index:5;left:50%;translate:-50% 0;top:5.25em;width:34em;
+  grid-template-columns:8em 1fr;align-items:center;column-gap:.85em;
+  text-align:left;line-height:1;padding:.62em .95em;background:#110e29;pointer-events:none;
+}
+.arena[data-busy=false] .skill:is(:hover,:focus-visible) .tooltip {display:grid}
+.tooltip b {color:var(--tone)}
+.tooltip em {font-style:normal;color:#d3c1fb;font-size:.86em}
+.tooltip > span {grid-column:2;grid-row:1/3;border-left:var(--border) solid var(--line);padding-left:.85em}
+.report {align-self:end;display:flex;flex-direction:column;gap:.22em;padding:.52em .88em .62em}
+.report[data-open=true] {height:auto;min-height:var(--bar);max-height:calc(27dvh - var(--gap))}
+.report button {display:flex;align-items:center;gap:.45em}
+.report button img {width:1.3em}
+.report button span {margin-left:auto;color:var(--gold);font-size:1.24em}
+.report ol {overflow:auto;color:#c8c2ea;font-size:.89em;line-height:1.15;scrollbar-width:thin}
+.report li:first-child {color:var(--gold)}
+.report[data-open=false] li {white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.end {display:grid;place-items:center;position:absolute;inset:0;background:#0e0829aa;z-index:12;
+  animation:show .25s .52s both}
+@keyframes show {0%{opacity:0;visibility:hidden}to{opacity:1;visibility:visible}}
+.result {width:22em;text-align:center;padding:1.6em}
+.result > img {width:4em;margin:auto}
+.result h2 {font-size:3.2em;letter-spacing:.04em;color:var(--red)}
+.result[data-won=true] h2 {color:var(--gold)}
+.result p {display:flex;align-items:center;justify-content:center;gap:.32em;margin-top:.4em;font-size:1.22em}
+.result p img {width:1em}
+.result div {display:flex;gap:.8em;margin-top:1.3em}
+.result button {flex:1;font-size:1.22em;padding:.4em;background:#393158;box-shadow:inset 0 -.16em #271e49,0 0 0 var(--border) var(--line)}
+.result button + button {color:#361525;text-shadow:none;background:linear-gradient(#ffce4b,#ff962b);
+  box-shadow:inset 0 -.16em #cf5417,0 0 0 var(--border) #ffcb69}
+@media (prefers-reduced-motion:reduce) {
+  .arena .motion,.motion > span,.arena .vitals::before,.arena .spell,.end {animation:none}
+  .gauges i {transition:none}
+}

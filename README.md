@@ -65,6 +65,21 @@ scripts/process-sprites.mjs  # Tách nền trắng + trim ảnh nhân vật
    ```
 5. `npm run dev` — badge OFFLINE MOCK biến mất là đang chạy online.
 
+## Hình nền và icon Home
+
+Vào **/admin → ADMIN · LOBBY**, chọn **Hình nền** hoặc một trong 18 icon ở mục **Vị trí**. Tải ảnh lên hoặc chọn lại ảnh trong thư viện để xem trước. Bấm **Áp dụng** để đổi giao diện. Người chơi thấy ảnh mới khi mở lại Home hoặc tải lại trang.
+
+- Nhận PNG, JPG và WebP tối đa 5 MB. Nền tối đa 4096 px mỗi cạnh, nên dùng ảnh ngang khoảng 2:1 với khoảng trống ở giữa. Icon tối đa 512 px mỗi cạnh, ưu tiên PNG trong suốt.
+- Chọn **Mặc định → Áp dụng** để khôi phục. Để xóa ảnh đang dùng, hãy áp dụng một ảnh khác trước. Các file trong thư viện có URL công khai.
+- Khi có Supabase, chạy lần lượt `supabase/migrations/20261219010000_admin.sql` (nếu chưa chạy) và `supabase/migrations/20261219020000_lobby.sql` trong SQL Editor. Dùng tài khoản đã có trong `private.admins`. Migration mới tạo bảng `lobby_assets` và bucket `lobby-assets`. Nếu chưa có migration, Home vẫn dùng bộ ảnh mặc định.
+- Khi không cấu hình Supabase, chạy `npm run dev` và mở bằng localhost. Thư viện được lưu trong `public/lobby/uploads/`. Bản production offline chỉ đọc thư viện đi kèm khi build.
+
+## Giao diện trận đấu trên PC
+
+- Trên cửa sổ từ 1024 × 560 px, chọn đối thủ bằng cách nhấn nhân vật hoặc thanh HP. Rê chuột hoặc dùng Tab để đọc mô tả kỹ năng. Phím 1, 2, 3 và 4 tương ứng với đánh thường, kỹ năng, tuyệt kỹ và đổi dự bị cùng cột. Nhấn Battle log để mở nhật ký.
+- Trong **Admin → Lobby & Battle**, chọn nền riêng cho từng ải, tải lên, xem trước và áp dụng. Dùng ảnh ngang, chừa phần dưới làm mặt sân. Trận mới dùng nền mặc định trong `public/battle/` nếu chưa cấu hình hoặc ảnh lỗi.
+- Để lưu nền trận trên Supabase, áp dụng thêm `supabase/migrations/20261219030000_battle_art.sql` sau migration lobby. Tệp này mở rộng danh sách vị trí ảnh và giữ các lựa chọn cũ. Icon kỹ năng dùng sheet 4 cột × 3 hàng `public/battle/skills.webp` theo ánh xạ trong `battle-display.ts`.
+
 ## Deploy Vercel
 
 1. Import repo GitHub vào Vercel (framework tự nhận Next.js).

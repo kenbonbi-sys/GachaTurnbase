@@ -1,0 +1,65 @@
+/* VFX live inside the sprite layer, below the gauges. No game state depends on animation end. */
+.weather, .effect { position:absolute; inset:0; pointer-events:none; user-select:none; overflow:hidden; }
+.weather { z-index:-1; }
+.weather i { position:absolute; width:.4em; height:.22em; background:#ccf45d; box-shadow:.15em .08em #5c922d;
+  animation: drift 8s steps(60) infinite; }
+.weather[data-weather="palace"] i { background:#ffc5de; box-shadow:.15em .08em #ef68a4; }
+.weather[data-weather="valley"] i { background:#ffad5d; box-shadow:.15em .08em #ba372e; }
+.weather[data-weather="hideout"] i { background:#ffbb58; box-shadow:0 0 .4em .08em #ff6521; animation-direction:reverse; }
+@keyframes drift {
+  0% { transform:translate(3vw,-17vh); opacity:0; }
+  35% { transform:translate(-4vw,1vh) rotate(95deg); opacity:.85; }
+  58% { transform:translate(-2vw,8vh) rotate(130deg); }
+  100% { transform:translate(-10vw,25vh) rotate(280deg); opacity:0; }
+}
+.effect { --tint:#68edff; color:var(--tint); overflow:visible; clip-path:inset(0 -30%); z-index:2; }
+.effect[data-effect="spark"] { --tint:#2dc6ff; }
+.effect[data-effect="fire"] { --tint:#bb32ff; }
+.effect[data-effect="guard"] { --tint:#9969ff; }
+.effect[data-effect="heal"] { --tint:#2bfaac; }
+.effect[data-effect="eclipse"] { --tint:#ff2955; }
+.effect[data-effect="meteor"] { --tint:#ff8424; }
+.effect[data-effect="orb"] { --tint:#ad75ff; }
+.effect[data-effect="shatter"] { --tint:#ffca6c; }
+.effect[data-effect="smoke"] { --tint:#bce3ff; }
+.flash { position:absolute; left:50%; top:53%; width:104%; translate:-50% -50%;
+  filter:drop-shadow(0 0 .4em currentColor) drop-shadow(0 0 .15em white);
+  animation:burst 360ms 75ms steps(8) both; }
+.effect[data-effect="spark"] .flash { height:95%; width:130%; }
+.effect[data-effect="heal"] .flash { width:70%; }
+.effect[data-effect="smoke"] .flash { opacity:.55; }
+@keyframes burst {
+  0% {transform:scale(.05) rotate(14deg); opacity:0}
+  26% {transform:scale(1.12);opacity:1}
+  60% {transform:scale(.95); opacity:.9}
+  100% {transform:scale(1.22);opacity:0}
+}
+.spark { position:absolute; top:53%; left:50%; height:.18em; width:.43em; background:white;
+  box-shadow:0 0 .22em .1em var(--tint); animation:sparks 380ms 80ms steps(8) both; }
+@keyframes sparks {
+  from { transform:rotate(var(--angle)) translateX(.3em); opacity:0 }
+  25% {opacity:1}
+  to { transform:rotate(var(--angle)) translateX(var(--reach)); opacity:0 }
+}
+.amounts { position:absolute; top:34%; width:120%; left:-10%; display:grid; justify-items:center;
+  animation:numbers 790ms 85ms steps(15) both; }
+.amounts b { font-size:1.85em; font-weight:400; color:white; line-height:.88;
+  text-shadow:0 .07em #09071d, .055em 0 #09071d, -.055em 0 #09071d, 0 -.055em #09071d, 0 .11em #09071d; }
+.amounts [data-kind="crit"] { color:#ffda52; font-size:2.24em; }
+.amounts [data-kind="heal"] { color:#67ffb4; }
+.amounts [data-kind="burn"] { color:#ff936e; font-size:1.39em; }
+.amounts [data-kind="block"] { color:#b0e5ff; font-size:1.38em; }
+@keyframes numbers {
+  0% {transform:translateY(1em) scale(.4);opacity:0}
+  16% {transform:translateY(-.7em) scale(1.18);opacity:1}
+  32% {transform:translateY(-1.25em)}
+  75% {opacity:1}
+  100% {transform:translateY(-2.75em);opacity:0}
+}
+.outgoing { position:absolute; inset:0; display:flex; justify-content:center; animation:exit 210ms steps(4) both; }
+@keyframes exit { to {opacity:0; transform:translateX(-2em);filter:brightness(3)} }
+@media (prefers-reduced-motion:reduce) {
+  .weather, .flash, .spark, .outgoing {display:none}
+  .amounts {animation:fade 800ms both}
+}
+@keyframes fade { 80% {opacity:1} to {opacity:0} }

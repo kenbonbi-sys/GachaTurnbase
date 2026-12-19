@@ -9,6 +9,7 @@ import type { Stats } from "@/game/types";
 import { SPRITE_BUCKET, spriteUrl } from "@/lib/api/supabase-api";
 import { getAdminSupabase } from "@/lib/supabase/admin-client";
 import { CharacterCard, type CardBackend } from "./character-card";
+import { LobbyEditor } from "./lobby-editor";
 
 type Row = { id: string; hp: number | null; atk: number | null; def: number | null; spd: number | null; sprite_path: string | null };
 type Phase =
@@ -119,7 +120,7 @@ export function OnlineAdmin() {
     <div className="space-y-6">
       <header className="space-y-2">
         <div className="flex flex-wrap items-center gap-4">
-          <h1 className="font-pixel text-xs text-ssr">ADMIN · CHARACTERS</h1>
+          <h1 className="font-pixel text-xs text-ssr">ADMIN · ONLINE</h1>
           <span className="text-muted text-base">{phase.email}</span>
           <button
             className="text-muted text-base underline ml-auto"
@@ -132,10 +133,11 @@ export function OnlineAdmin() {
           </button>
         </div>
         <p className="text-muted text-base leading-snug">
-          Thay đổi lưu thẳng vào database online: người chơi thấy số và ảnh mới khi tải lại game, không cần
-          build lại. &quot;Default&quot; đưa về giá trị có sẵn trong code game.
+          Người chơi sẽ thấy thay đổi khi tải lại game. Chọn Mặc định hoặc Default để khôi phục giá trị ban đầu.
         </p>
       </header>
+      <LobbyEditor client={supabase} />
+      <h2 className="font-pixel text-xs text-ssr">CHARACTERS</h2>
       <div className="grid md:grid-cols-2 gap-6">
         {CHARACTER_LIST.map((c) => {
           const row = byId.get(c.id);

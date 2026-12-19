@@ -3,6 +3,7 @@
 // Local admin (offline mode, `npm run dev` only): saves into project files through /api/admin/characters.
 import { CHARACTER_LIST } from "@/game/data/characters";
 import { CharacterCard, type CardBackend } from "./character-card";
+import { LobbyEditor } from "./lobby-editor";
 
 const API = "/api/admin/characters";
 
@@ -29,6 +30,7 @@ const localBackend: CardBackend = {
 export function AdminScreen() {
   return (
     <div className="space-y-6">
+      <LobbyEditor />
       <header className="space-y-2">
         <h1 className="font-pixel text-xs text-ssr">ADMIN · CHARACTERS (LOCAL)</h1>
         <p className="text-muted text-base leading-snug">

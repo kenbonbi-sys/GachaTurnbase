@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" shape-rendering="crispEdges">
+  <defs>
+    <g id="corner">
+      <path fill="#08071b" d="M0 6h2V4h2V2h2V0h13v5H8v3H5v11H0z"/>
+      <path fill="#7269a7" d="M2 7h3V5h2V2h12v2H8v4H4v11H2z"/>
+      <path fill="#bbb5ed" d="M8 2h11v1H8zM2 8h1v11H2z"/>
+      <path fill="#130b20" d="M1 6h4V4h1V1h6v3H9v3H7v2H4v3H1z"/>
+      <path fill="#f5a836" d="M2 7h5V2h4v1H8v5H3v3H2zM4 4h2v2H4z"/>
+      <path fill="#fff19a" d="M7 2h4v1H8v2H7zM2 7h3v1H3v2H2zM4 4h1v1H4z"/>
+      <path fill="#ffe081" d="M5 9h1v1H5zM9 5h1v1H9z"/>
+    </g>
+  </defs>
+  <use href="#corner"/>
+  <use href="#corner" transform="translate(36 0) scale(-1 1)"/>
+  <use href="#corner" transform="translate(0 36) scale(1 -1)"/>
+  <use href="#corner" transform="translate(36 36) scale(-1 -1)"/>
+</svg>
