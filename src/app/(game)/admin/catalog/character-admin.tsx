@@ -18,7 +18,11 @@ type Status = "all" | "shown" | "hidden" | "custom" | "no_banner";
 const NEW = "__new__";
 
 function CharacterAdminReady({ backend, data, reload }: { backend: CatalogBackend; data: CatalogData; reload(): Promise<void> }) {
-  const [selected, setSelected] = useState<string | null>(null);
+  // "/admin/characters?new=1" (the "+ Thêm nhân vật" button on the Lobby & Stats page) opens the create form.
+  // This part only renders in the browser, after the admin data has loaded, so reading the URL here is safe.
+  const [selected, setSelected] = useState<string | null>(() =>
+    typeof window !== "undefined" && new URLSearchParams(window.location.search).has("new") ? NEW : null,
+  );
   const [query, setQuery] = useState("");
   const [rarity, setRarity] = useState<Rarity | "all">("all");
   const [status, setStatus] = useState<Status>("all");
@@ -53,7 +57,11 @@ function CharacterAdminReady({ backend, data, reload }: { backend: CatalogBacken
           await reload();
           if (selected === NEW) setSelected(id); // switch to the created character (enables uploads)
         }}
-        onClose={() => setSelected(null)}
+        onClose={() => {
+          setSelected(null);
+          // Drop "?new=1" so a reload shows the list, not the empty form again.
+          if (window.location.search) window.history.replaceState(null, "", window.location.pathname);
+        }}
       />
     );
   }

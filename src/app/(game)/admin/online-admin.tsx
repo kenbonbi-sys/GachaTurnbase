@@ -2,6 +2,7 @@
 
 // Online admin: sign in with an admin account, then edit stats / sprites stored in Supabase.
 // Security is enforced by the database (is_admin(), RPCs, storage policy); this page is only the UI.
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { parseStats } from "@/game/data/character-overrides";
 import { CHARACTER_LIST, getDefaults } from "@/game/data/characters";
@@ -137,7 +138,13 @@ export function OnlineAdmin() {
         </p>
       </header>
       <LobbyEditor client={supabase} />
-      <h2 className="font-pixel text-xs text-ssr">CHARACTERS</h2>
+      <div className="flex flex-wrap items-center gap-3">
+        <h2 className="font-pixel text-xs text-ssr">CHARACTERS</h2>
+        {/* Creating characters lives in the "Nhân vật" tab; this opens its empty form directly. */}
+        <Link href="/admin/characters?new=1" className="pixel-btn gold ml-auto">
+          + Thêm nhân vật
+        </Link>
+      </div>
       <div className="grid md:grid-cols-2 gap-6">
         {CHARACTER_LIST.map((c) => {
           const row = byId.get(c.id);
