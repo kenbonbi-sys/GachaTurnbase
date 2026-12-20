@@ -1,13 +1,40 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AuthForms, plural } from "@/components/auth-forms";
 import { PixelIcon } from "@/components/pixel-icon";
 import { STARTING_GEMS } from "@/game/data/banners";
 import { signOut } from "@/lib/auth";
 import { useGame } from "@/lib/game-context";
 import { type Settings, useSettings } from "@/lib/settings";
+import { getSupabase } from "@/lib/supabase/client";
+
+/**
+ * Is the account playing the game an admin? Online: asks the database (is_admin); guests and normal
+ * players never see the tab, so an admin logs in to the game with the admin email. Offline: only while
+ * running locally.
+ * Hiding the tab is just tidiness: the admin page and the database check is_admin themselves.
+ */
+function useIsAdmin(mode: "online" | "offline", userKey: string | null) {
+  const [isAdmin, setIsAdmin] = useState(false);
+  useEffect(() => {
+    if (mode !== "online") return;
+    let cancelled = false;
+    const ask = async () => {
+      const client = getSupabase();
+      const { data: session } = await client.auth.getSession();
+      if (!session.session || session.session.user.is_anonymous) return false;
+      const { data } = await client.rpc("is_admin");
+      return data === true;
+    };
+    ask()
+      .then((admin) => { if (!cancelled) setIsAdmin(admin); })
+      .catch(() => { if (!cancelled) setIsAdmin(false); });
+    return () => { cancelled = true; };
+  }, [mode, userKey]);
+  return mode === "online" ? isAdmin : process.env.NODE_ENV === "development";
+}
 
 // Settings: gameplay and display options (saved on this device), the account, and the admin link.
 type Tab = "gameplay" | "display" | "account" | "admin";
@@ -18,9 +45,8 @@ export function SettingsScreen() {
   const { settings, update, resetAll } = useSettings();
   const { player, mode } = useGame();
   const [tab, setTab] = useState<Tab>("gameplay");
+  const showAdmin = useIsAdmin(mode, player?.username ?? (player?.isGuest ? "guest" : null));
   if (!player) return null;
-  // Same rule as the old lobby button: the admin page has its own email login.
-  const showAdmin = mode === "online" || process.env.NODE_ENV === "development";
   const tabs: Tab[] = showAdmin ? ["gameplay", "display", "account", "admin"] : ["gameplay", "display", "account"];
   const current = tabs.includes(tab) ? tab : "gameplay";
 
