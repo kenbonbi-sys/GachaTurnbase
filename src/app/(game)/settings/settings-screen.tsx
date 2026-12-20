@@ -10,85 +10,114 @@ import { useGame } from "@/lib/game-context";
 import { type Settings, useSettings } from "@/lib/settings";
 
 // Settings: gameplay and display options (saved on this device), the account, and the admin link.
+type Tab = "gameplay" | "display" | "account" | "admin";
+const TAB_LABEL: Record<Tab, string> = { gameplay: "GAMEPLAY", display: "DISPLAY", account: "ACCOUNT", admin: "ADMIN" };
+
+// Settings: tabs on the left (gameplay, display, account, admin), the chosen tab's options on the right.
 export function SettingsScreen() {
   const { settings, update, resetAll } = useSettings();
   const { player, mode } = useGame();
+  const [tab, setTab] = useState<Tab>("gameplay");
   if (!player) return null;
   // Same rule as the old lobby button: the admin page has its own email login.
   const showAdmin = mode === "online" || process.env.NODE_ENV === "development";
+  const tabs: Tab[] = showAdmin ? ["gameplay", "display", "account", "admin"] : ["gameplay", "display", "account"];
+  const current = tabs.includes(tab) ? tab : "gameplay";
 
   return (
-    <div className="space-y-6">
+    <div className="max-w-4xl mx-auto space-y-6">
       <h1 className="font-pixel text-xs text-muted">SETTINGS</h1>
-      <div className="grid lg:grid-cols-2 gap-6 items-start">
-        <div className="space-y-6">
-          <Section title="GAMEPLAY">
-            <Choice
-              label="Battle speed"
-              hint="How fast attacks and enemy turns play out."
-              value={settings.battleSpeed}
-              options={[
-                [1, "×1"],
-                [2, "×2"],
-                [3, "×3"],
-              ]}
-              onChange={(v) => update({ battleSpeed: v as Settings["battleSpeed"] })}
-            />
-            <Toggle
-              label="Start battles on Auto"
-              hint="Your team fights by itself; you can still switch Auto off in battle."
-              on={settings.autoBattle}
-              onChange={(v) => update({ autoBattle: v })}
-            />
-            <Toggle
-              label="Ask before Summon ×10"
-              hint="Shows how many gems you will have left before spending."
-              on={settings.confirmBigSummon}
-              onChange={(v) => update({ confirmBigSummon: v })}
-            />
-          </Section>
-
-          <Section title="DISPLAY">
-            <Toggle
-              label="Damage numbers"
-              hint="Damage and heal amounts in battle. KO, STUN and BLOCK always show."
-              on={settings.damageNumbers}
-              onChange={(v) => update({ damageNumbers: v })}
-            />
-            <Toggle
-              label="Reduce motion"
-              hint="Stops bobbing, shaking, drifting leaves and flashing effects."
-              on={settings.reduceMotion}
-              onChange={(v) => update({ reduceMotion: v })}
-            />
-            <Toggle
-              label="Large text"
-              hint="Bigger text in menus and the phone battle. The home lobby and the PC battle already fit your window."
-              on={settings.largeText}
-              onChange={(v) => update({ largeText: v })}
-            />
-            <button className="text-muted underline underline-offset-4" onClick={resetAll}>
-              Reset settings to default
+      <div className="grid sm:grid-cols-[11rem_1fr] gap-4 sm:gap-6 items-start">
+        {/* Tabs: a column on the left; a row of buttons on narrow phones. */}
+        <div role="tablist" aria-label="Settings" aria-orientation="vertical" className="flex sm:flex-col flex-wrap gap-2">
+          {tabs.map((t) => (
+            <button
+              key={t}
+              role="tab"
+              id={`tab-${t}`}
+              aria-selected={current === t}
+              aria-controls="settings-panel"
+              onClick={() => setTab(t)}
+              className={`pixel-btn text-left ${current === t ? "gold" : "secondary"}`}
+            >
+              {TAB_LABEL[t]}
             </button>
-          </Section>
-          <p className="text-muted text-base">Settings are saved on this device.</p>
+          ))}
         </div>
 
-        <div className="space-y-6">
-          <Section title="ACCOUNT" id="account">
-            {mode === "offline" ? (
-              <p className="text-muted">Offline mode: your progress is saved in this browser only.</p>
-            ) : player.isGuest ? (
-              <GuestAccount
-                progress={{ characters: player.roster.length, gems: player.gems, stages: player.clearedStages.length }}
-                fresh={player.roster.length <= 1 && player.gems === STARTING_GEMS && player.clearedStages.length === 0}
+        <div id="settings-panel" role="tabpanel" aria-labelledby={`tab-${current}`}>
+          {current === "gameplay" && (
+            <Section title="GAMEPLAY">
+              <Choice
+                label="Battle speed"
+                hint="How fast attacks and enemy turns play out."
+                value={settings.battleSpeed}
+                options={[
+                  [1, "×1"],
+                  [2, "×2"],
+                  [3, "×3"],
+                ]}
+                onChange={(v) => update({ battleSpeed: v as Settings["battleSpeed"] })}
               />
-            ) : (
-              <SignedIn username={player.username ?? ""} />
-            )}
-          </Section>
+              <Toggle
+                label="Start battles on Auto"
+                hint="Your team fights by itself; you can still switch Auto off in battle."
+                on={settings.autoBattle}
+                onChange={(v) => update({ autoBattle: v })}
+              />
+              <Toggle
+                label="Ask before Summon ×10"
+                hint="Shows how many gems you will have left before spending."
+                on={settings.confirmBigSummon}
+                onChange={(v) => update({ confirmBigSummon: v })}
+              />
+              <p className="text-muted text-base">Settings are saved on this device.</p>
+            </Section>
+          )}
 
-          {showAdmin && (
+          {current === "display" && (
+            <Section title="DISPLAY">
+              <Toggle
+                label="Damage numbers"
+                hint="Damage and heal amounts in battle. KO, STUN and BLOCK always show."
+                on={settings.damageNumbers}
+                onChange={(v) => update({ damageNumbers: v })}
+              />
+              <Toggle
+                label="Reduce motion"
+                hint="Stops bobbing, shaking, drifting leaves and flashing effects."
+                on={settings.reduceMotion}
+                onChange={(v) => update({ reduceMotion: v })}
+              />
+              <Toggle
+                label="Large text"
+                hint="Bigger text in menus and the phone battle. The home lobby and the PC battle already fit your window."
+                on={settings.largeText}
+                onChange={(v) => update({ largeText: v })}
+              />
+              <button className="text-muted underline underline-offset-4" onClick={resetAll}>
+                Reset settings to default
+              </button>
+              <p className="text-muted text-base">Settings are saved on this device.</p>
+            </Section>
+          )}
+
+          {current === "account" && (
+            <Section title="ACCOUNT">
+              {mode === "offline" ? (
+                <p className="text-muted">Offline mode: your progress is saved in this browser only.</p>
+              ) : player.isGuest ? (
+                <GuestAccount
+                  progress={{ characters: player.roster.length, gems: player.gems, stages: player.clearedStages.length }}
+                  fresh={player.roster.length <= 1 && player.gems === STARTING_GEMS && player.clearedStages.length === 0}
+                />
+              ) : (
+                <SignedIn username={player.username ?? ""} />
+              )}
+            </Section>
+          )}
+
+          {current === "admin" && (
             <Section title="ADMIN">
               <p className="text-muted">Edit characters, banners and lobby art. Needs the admin email login.</p>
               <Link href="/admin" className="pixel-btn secondary inline-flex items-center gap-3">
@@ -144,9 +173,9 @@ function SignedIn({ username }: { username: string }) {
   );
 }
 
-function Section({ title, id, children }: { title: string; id?: string; children: React.ReactNode }) {
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section id={id} className="pixel-panel p-5 space-y-5 scroll-mt-24">
+    <section className="pixel-panel p-5 space-y-5">
       <h2 className="font-pixel text-xs text-ssr">{title}</h2>
       {children}
     </section>

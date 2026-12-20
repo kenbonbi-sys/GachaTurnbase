@@ -53,7 +53,7 @@ function PlayerCard({ player, leader, offline }: { player: PlayerData; leader?: 
 function Currencies({ gems, guest }: { gems: number; guest: boolean }) {
   const news = [
     // Guests first: their save is deleted after 7 days without playing unless they register.
-    ...(guest ? ["Guest save: register in Account to keep it!"] : []),
+    ...(guest ? ["Guest save: register in Settings to keep it!"] : []),
     "Clear new stages to earn gems!",
     "SSR rate " + Math.round(banner.ssrRate * 100) + "% · Guaranteed at " + banner.hardPity + " pulls!",
     "Featured: " + banner.featured.map(id => getCharacter(id).name).join(" & "),
@@ -156,9 +156,8 @@ export function LobbyView({ player, theme, offline = false }: {
           <Link href="/battle"><PixelIcon name="battle" />Battle
             {STAGES.some(stage => !player.clearedStages.includes(stage.id)) && <PixelIcon name="alert" className={s.alert} />}
           </Link>
-          {/* The "Login" slot opens the account (register / log in / log out) in Settings. */}
-          <Link href="/settings#account" title={slots.login}><PixelIcon name="login" />{slots.login}</Link>
-          {(["event", "shop", "mail"] as const).map(key => (
+          {/* "login" is the daily check-in (not built yet). Account and admin live in Settings (the gear). */}
+          {(["login", "event", "shop", "mail"] as const).map(key => (
             <button key={key} onClick={() => setToast(slots[key] + ": coming soon!")}>
               <PixelIcon name={key} />{slots[key]}<PixelIcon name="lock" className={s.lock} />
             </button>

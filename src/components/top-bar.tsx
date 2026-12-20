@@ -16,6 +16,8 @@ const NAV = [
 export function TopBar() {
   const { player, mode } = useGame();
   const pathname = usePathname();
+  // Settings is a quiet page: no game links or gems, only the title (back to the lobby), the name and the gear.
+  const inSettings = pathname.startsWith("/settings");
 
   return (
     <header className="sticky top-0 z-20 bg-ink/90 backdrop-blur border-b-4 border-ink">
@@ -23,7 +25,7 @@ export function TopBar() {
         <Link href="/home" className="pixel-title text-[.65rem] sm:text-sm text-ssr tracking-wider">
           ANIME BATTLE
         </Link>
-        <nav className="flex max-md:order-last max-md:w-full flex-wrap gap-4 font-pixel text-[0.6rem]">
+        {!inSettings && <nav className="flex max-md:order-last max-md:w-full flex-wrap gap-4 font-pixel text-[0.6rem]">
           {NAV.map((n) => (
             <Link
               key={n.href}
@@ -33,7 +35,7 @@ export function TopBar() {
               {n.label}
             </Link>
           ))}
-        </nav>
+        </nav>}
         {/* Right side, left to right: gems · player name (or GUEST) · settings gear */}
         <div className="ml-auto flex items-center gap-3 sm:gap-4 min-w-0">
           {mode === "offline" && (
@@ -44,7 +46,7 @@ export function TopBar() {
               OFFLINE MOCK
             </span>
           )}
-          {player && <GemCount value={player.gems} />}
+          {player && !inSettings && <GemCount value={player.gems} />}
           {player?.isGuest ? (
             <Link
               href="/settings"
