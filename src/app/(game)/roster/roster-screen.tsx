@@ -49,14 +49,18 @@ export function RosterScreen() {
             );
           })}
         </div>
-        <button
-          className="text-muted text-base underline"
-          onClick={() => {
-            if (confirm("Reset all progress?")) void reset();
-          }}
-        >
-          {mode === "offline" ? "Reset local save" : "Start a new guest account"}
-        </button>
+        {/* Only for guests and the offline save: a registered account is never thrown away here. */}
+        {(mode === "offline" || player.isGuest) && (
+          <button
+            className="text-muted text-base underline"
+            onClick={() => {
+              if (confirm(mode === "offline" ? "Reset all progress?" : "Leave this guest and start over? Its progress stays behind."))
+                void reset();
+            }}
+          >
+            {mode === "offline" ? "Reset local save" : "Start over as a new guest"}
+          </button>
+        )}
       </section>
 
       <aside className="pixel-panel p-6 space-y-4">

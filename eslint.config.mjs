@@ -9,6 +9,8 @@ const eslintConfig = defineConfig([
   globalIgnores([
     // Default ignores of eslint-config-next:
     ".next/**",
+    // Supabase Edge Functions run on Deno, not Next.js.
+    "supabase/functions/**",
     "out/**",
     "build/**",
     "next-env.d.ts",

@@ -41,7 +41,7 @@ function PlayerCard({ player, leader, offline }: { player: PlayerData; leader?: 
         {offline && <small>OFFLINE</small>}
       </span>
       <span className={s.stats}>
-        <span><span className={s.name}>{player.displayName}</span><em>{player.roster.length}/{CHARACTER_LIST.length}</em></span>
+        <span><span className={s.name}>{player.isGuest ? "GUEST" : player.username ?? player.displayName}</span><em>{player.roster.length}/{CHARACTER_LIST.length}</em></span>
         <span><PixelIcon name="sword" /><strong>{formatK(total)}</strong>
           <span className={s.power}><i style={{ width: Math.min(100, total / maxPower * 100) + "%" }} /></span>
         </span>
@@ -50,8 +50,10 @@ function PlayerCard({ player, leader, offline }: { player: PlayerData; leader?: 
   );
 }
 
-function Currencies({ gems }: { gems: number }) {
+function Currencies({ gems, guest }: { gems: number; guest: boolean }) {
   const news = [
+    // Guests first: their save is deleted after 7 days without playing unless they register.
+    ...(guest ? ["Guest save: register in Account to keep it!"] : []),
     "Clear new stages to earn gems!",
     "SSR rate " + Math.round(banner.ssrRate * 100) + "% · Guaranteed at " + banner.hardPity + " pulls!",
     "Featured: " + banner.featured.map(id => getCharacter(id).name).join(" & "),
@@ -149,12 +151,14 @@ export function LobbyView({ player, theme, offline = false, admin = true }: {
       <div className={s.scene + " " + font.className}>
         <PixelIcon name="background" className={s.backdrop} />
         <PlayerCard player={player} leader={roster[0]} offline={offline} />
-        <Currencies gems={player.gems} />
+        <Currencies gems={player.gems} guest={player.isGuest} />
         <nav className={s.nav}>
           <Link href="/battle"><PixelIcon name="battle" />Battle
             {STAGES.some(stage => !player.clearedStages.includes(stage.id)) && <PixelIcon name="alert" className={s.alert} />}
           </Link>
-          {(["event", "shop", "login", "mail"] as const).map(key => (
+          {/* The "Login" slot opens the account (register / log in / log out) in Settings. */}
+          <Link href="/settings" title={slots.login}><PixelIcon name="login" />{slots.login}</Link>
+          {(["event", "shop", "mail"] as const).map(key => (
             <button key={key} onClick={() => setToast(slots[key] + ": coming soon!")}>
               <PixelIcon name={key} />{slots[key]}<PixelIcon name="lock" className={s.lock} />
             </button>

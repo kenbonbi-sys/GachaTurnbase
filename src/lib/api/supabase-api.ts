@@ -5,24 +5,53 @@ import type { PullResult, Rarity } from "@/game/types";
 import { getSupabase } from "@/lib/supabase/client";
 import type { BattleReward, GameApi, PlayerData } from "./types";
 
-// Shared in-flight promise: concurrent callers (e.g. React StrictMode running effects twice)
-// must not each create their own anonymous account.
-let sessionPromise: Promise<string> | null = null;
+/** Thrown by load() when nobody is signed in yet: the game shows the welcome screen. */
+export class NeedsWelcomeError extends Error {
+  constructor() {
+    super("needs welcome");
+  }
+}
 
-function ensureSession(): Promise<string> {
+interface SessionInfo {
+  userId: string;
+  isGuest: boolean;
+  username: string | null;
+}
+
+// Shared in-flight promise so concurrent callers (React StrictMode) read the session once.
+let sessionPromise: Promise<SessionInfo> | null = null;
+
+/** The signed-in user, or NeedsWelcomeError. Guests are only created from the welcome screen. */
+function ensureSession(): Promise<SessionInfo> {
   sessionPromise ??= (async () => {
-    const supabase = getSupabase();
-    const { data } = await supabase.auth.getSession();
-    if (data.session) return data.session.user.id;
-    // Guest play: requires "Allow anonymous sign-ins" in Supabase Auth settings.
-    const { data: signIn, error } = await supabase.auth.signInAnonymously();
-    if (error || !signIn.user) throw error ?? new Error("Anonymous sign-in failed");
-    return signIn.user.id;
+    const { data, error } = await getSupabase().auth.getSession();
+    // A failed token refresh (bad network) also comes back without a session: that is a
+    // connection problem (Retry), not "nobody signed in" (welcome screen).
+    if (error) throw new Error(`Couldn't reach the server: ${error.message}`);
+    const user = data.session?.user;
+    if (!user) throw new NeedsWelcomeError();
+    return describeUser(user);
   })().catch((e) => {
     sessionPromise = null; // allow retry
     throw e;
   });
   return sessionPromise;
+}
+
+/** A guest has no email; a registered player has a username (players.example.com) or a real email. */
+export function describeUser(user: { id: string; email?: string | null }): SessionInfo {
+  const email = user.email ?? "";
+  const isGuest = !email;
+  // The name comes from the account's email, not from metadata (players can edit metadata).
+  const username = isGuest ? null : email.endsWith("@players.example.com") ? email.split("@")[0] : email;
+  return { userId: user.id, isGuest, username };
+}
+
+let touchedUser: string | null = null;
+
+/** Forget the cached session (after signing in / out). */
+export function resetSession() {
+  sessionPromise = null;
 }
 
 export const SPRITE_BUCKET = "character-sprites";
@@ -109,7 +138,12 @@ export function createSupabaseApi(): GameApi {
     mode: "online",
 
     async load(): Promise<PlayerData> {
-      const userId = await ensureSession();
+      const { userId, isGuest, username } = await ensureSession();
+      // "Last played", used to clean up abandoned guests. Once per page load, never blocks the game.
+      if (touchedUser !== userId) {
+        touchedUser = userId;
+        void supabase.rpc("touch_last_seen").then(({ error }) => error && console.warn("[game] touch_last_seen", error.message));
+      }
       const [, profile, roster, pity, clears] = await Promise.all([
         loadCatalog(), // must finish before the UI draws sprites / stats
         supabase.from("profiles").select("display_name, gems").eq("id", userId).single(),
@@ -117,6 +151,13 @@ export function createSupabaseApi(): GameApi {
         supabase.from("gacha_pity").select("banner_id, pulls_since_ssr").eq("user_id", userId),
         supabase.from("stage_clears").select("stage_id, stars").eq("user_id", userId),
       ]);
+      // The saved session points to a guest that no longer exists (cleaned up after 7 days):
+      // forget it on this device and show the welcome screen.
+      if (profile.error?.code === "PGRST116" && isGuest) {
+        await supabase.auth.signOut({ scope: "local" });
+        sessionPromise = null;
+        throw new NeedsWelcomeError();
+      }
       for (const r of [profile, roster, pity, clears]) if (r.error) throw r.error;
 
       return {
@@ -133,6 +174,8 @@ export function createSupabaseApi(): GameApi {
         pity: Object.fromEntries(pity.data!.map((p) => [p.banner_id, p.pulls_since_ssr])),
         clearedStages: clears.data!.map((c) => c.stage_id),
         stageStars: Object.fromEntries(clears.data!.map((c) => [c.stage_id, c.stars ?? 1])),
+        isGuest,
+        username,
       };
     },
 
@@ -162,8 +205,8 @@ export function createSupabaseApi(): GameApi {
     },
 
     async reset() {
-      // Signing out drops the anonymous account; the next load() creates a fresh one.
-      await supabase.auth.signOut();
+      // Guest "start over": leave this guest on this device; the welcome screen comes back.
+      await supabase.auth.signOut({ scope: "local" });
       sessionPromise = null;
     },
   };

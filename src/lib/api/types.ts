@@ -10,6 +10,10 @@ export interface PlayerData {
   clearedStages: string[];
   /** Best stars (1-3) per cleared stage. */
   stageStars: Record<string, number>;
+  /** Guest = playing without an account (offline saves count as not-a-guest: no accounts there). */
+  isGuest: boolean;
+  /** Username (or email for dev accounts) of a registered player. */
+  username: string | null;
 }
 
 /** What a won battle gave you. Comes from the server (online) or the local save. */

@@ -44,6 +44,21 @@ export function TopBar() {
             </span>
           )}
           {player && <GemCount value={player.gems} />}
+          {player?.isGuest ? (
+            <Link
+              href="/settings"
+              className="font-pixel text-[0.55rem] text-text bg-crimson px-2 py-1 shadow-[0_0_0_2px_#0b0a14]"
+              title="Playing as a guest: register in Settings to keep your save"
+            >
+              GUEST
+            </Link>
+          ) : (
+            player?.username && (
+              <Link href="/settings" className="font-pixel text-[0.55rem] text-text truncate max-w-[10rem]" title={player.username}>
+                {player.username}
+              </Link>
+            )
+          )}
         </div>
       </div>
     </header>

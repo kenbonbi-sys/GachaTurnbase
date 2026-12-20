@@ -11,7 +11,7 @@ import { activeTheme, formats, isArena, isBackdrop, maxSide, slotKeys, slots, ty
 import { lobbyLibrary } from "@/lib/lobby-library";
 
 const previewPlayer = {
-  displayName: "Shinobi", gems: STARTING_GEMS, pity: {}, clearedStages: [], stageStars: {},
+  displayName: "Shinobi", gems: STARTING_GEMS, pity: {}, clearedStages: [], stageStars: {}, isGuest: false, username: null,
   roster: [{ characterId: STARTER_CHARACTER, level: 1, dupes: 0, xp: 0 }],
 };
 

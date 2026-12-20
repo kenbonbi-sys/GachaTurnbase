@@ -18,6 +18,8 @@ function fresh(): PlayerData {
     pity: {},
     clearedStages: [],
     stageStars: {},
+    isGuest: false,
+    username: null,
   };
 }
 

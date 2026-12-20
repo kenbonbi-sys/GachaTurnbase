@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Press_Start_2P, VT323 } from "next/font/google";
+import { AppGate } from "@/components/app-gate";
 import { GameProvider } from "@/lib/game-context";
 import "./globals.css";
 
@@ -24,7 +25,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${pressStart.variable} ${vt323.variable} h-full`}>
       <body className="min-h-full flex flex-col text-xl">
-        <GameProvider>{children}</GameProvider>
+        <GameProvider>
+          <AppGate>{children}</AppGate>
+        </GameProvider>
       </body>
     </html>
   );
