@@ -135,8 +135,8 @@ function Hero({ roster }: { roster: OwnedCharacter[] }) {
   );
 }
 
-export function LobbyView({ player, theme, offline = false, admin = true }: {
-  player: PlayerData; theme: Theme; offline?: boolean; admin?: boolean;
+export function LobbyView({ player, theme, offline = false }: {
+  player: PlayerData; theme: Theme; offline?: boolean;
 }) {
   const [toast, setToast] = useState("");
   useEffect(() => {
@@ -157,13 +157,14 @@ export function LobbyView({ player, theme, offline = false, admin = true }: {
             {STAGES.some(stage => !player.clearedStages.includes(stage.id)) && <PixelIcon name="alert" className={s.alert} />}
           </Link>
           {/* The "Login" slot opens the account (register / log in / log out) in Settings. */}
-          <Link href="/settings" title={slots.login}><PixelIcon name="login" />{slots.login}</Link>
+          <Link href="/settings#account" title={slots.login}><PixelIcon name="login" />{slots.login}</Link>
           {(["event", "shop", "mail"] as const).map(key => (
             <button key={key} onClick={() => setToast(slots[key] + ": coming soon!")}>
               <PixelIcon name={key} />{slots[key]}<PixelIcon name="lock" className={s.lock} />
             </button>
           ))}
-          {admin && <Link href="/admin"><PixelIcon name="admin" />Admin</Link>}
+          {/* The old "Admin" slot is the Settings gear; the admin link is inside Settings. */}
+          <Link href="/settings" title={slots.admin}><PixelIcon name="admin" />{slots.admin}</Link>
         </nav>
         <Chapter player={player} />
         <Hero roster={roster} />
@@ -199,8 +200,7 @@ export function Lobby() {
             <button className="pixel-btn" onClick={() => void refresh()}>Retry</button>
           </div> : <p className="pixel-title anim-blink text-ssr">LOADING...</p>}
         </div>
-      ) : <LobbyView theme={theme} player={player} offline={mode === "offline"}
-        admin={mode === "online" || process.env.NODE_ENV === "development"} />}
+      ) : <LobbyView theme={theme} player={player} offline={mode === "offline"} />}
     </main>
   );
 }

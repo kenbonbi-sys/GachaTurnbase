@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createBattle, getUnit, performAction, reserveOf, skillOf } from "../../../game/battle/engine";
 import { getStage } from "../../../game/data/stages";
 import { activeTheme, arenaFor, builtInAsset } from "../../../lib/lobby-assets";
-import { playbackCues, singleTargets, tilePosition } from "./battle-display";
+import { isAmount, playbackCues, singleTargets, tilePosition } from "./battle-display";
 
 const battle = (...team: string[]) => createBattle(
   team.map(characterId => ({ characterId, level: 8, dupes: 0, xp: 0 })), getStage("1-4"), 42,
@@ -73,5 +73,19 @@ describe("battle presentation", () => {
       { type: "heal", uid, amount: 14 },
     ] });
     expect(cues.get(uid)?.numbers.map(n => n.text)).toEqual(["BLOCK 50", "BLOCK 5", "20", "+14"]);
+  });
+
+  it("'Damage numbers' off hides only amounts, never BLOCK / STUN / KO / TAG IN", () => {
+    const before = battle("kaguya");
+    const uid = "player-0";
+    const cues = playbackCues({ before, events: [
+      { type: "damage", uid, amount: 20, absorbed: 5, crit: true },
+      { type: "heal", uid, amount: 14 },
+      { type: "stunned_skip", uid },
+    ] });
+    expect(cues.get(uid)?.numbers.filter(n => !isAmount(n)).map(n => n.text)).toEqual(["BLOCK 5", "STUN"]);
+    expect(isAmount({ kind: "ko" })).toBe(false);
+    expect(isAmount({ kind: "tag" })).toBe(false);
+    expect(isAmount({ kind: "burn" })).toBe(true);
   });
 });

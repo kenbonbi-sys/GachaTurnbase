@@ -38,6 +38,11 @@ export interface Cue {
   numbers: { text: string; kind: string }[];
 }
 
+// Damage and heal amounts. The "damage numbers" setting hides only these, never
+// BLOCK / STUN / DELAY / KO / TAG IN, which explain what happened.
+const amountKinds = new Set(["damage", "crit", "burn", "heal"]);
+export const isAmount = (n: { kind: string }) => amountKinds.has(n.kind);
+
 // Keep cues on the original column even if an automatic substitution removes the
 // victim from the field before React paints. Only engine events decide who was hit.
 export function playbackCues({ before, events }: Playback) {
@@ -91,7 +96,7 @@ export function playbackCues({ before, events }: Playback) {
         const to = cue(ev.inUid);
         to.out = getUnit(before, ev.outUid);
         to.effect = from.ko ? "shatter" : "smoke";
-        to.numbers.push(...from.numbers, { text: from.ko ? "KO" : "TAG IN", kind: from.ko ? "burn" : "heal" });
+        to.numbers.push(...from.numbers, { text: from.ko ? "KO" : "TAG IN", kind: from.ko ? "ko" : "tag" });
         break;
       }
     }

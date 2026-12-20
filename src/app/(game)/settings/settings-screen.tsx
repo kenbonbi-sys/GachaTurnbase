@@ -1,32 +1,104 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { AuthForms, plural } from "@/components/auth-forms";
+import { PixelIcon } from "@/components/pixel-icon";
 import { STARTING_GEMS } from "@/game/data/banners";
 import { signOut } from "@/lib/auth";
 import { useGame } from "@/lib/game-context";
+import { type Settings, useSettings } from "@/lib/settings";
 
-// Settings. For now: the account (register / log in for guests, log out for players).
-// Game options (battle speed, display…) come next.
+// Settings: gameplay and display options (saved on this device), the account, and the admin link.
 export function SettingsScreen() {
+  const { settings, update, resetAll } = useSettings();
   const { player, mode } = useGame();
   if (!player) return null;
+  // Same rule as the old lobby button: the admin page has its own email login.
+  const showAdmin = mode === "online" || process.env.NODE_ENV === "development";
 
   return (
-    <div className="max-w-2xl mx-auto space-y-8">
+    <div className="space-y-6">
       <h1 className="font-pixel text-xs text-muted">SETTINGS</h1>
-      <Section title="ACCOUNT">
-        {mode === "offline" ? (
-          <p className="text-muted">Offline mode: your progress is saved in this browser only.</p>
-        ) : player.isGuest ? (
-          <GuestAccount
-            progress={{ characters: player.roster.length, gems: player.gems, stages: player.clearedStages.length }}
-            fresh={player.roster.length <= 1 && player.gems === STARTING_GEMS && player.clearedStages.length === 0}
-          />
-        ) : (
-          <SignedIn username={player.username ?? ""} />
-        )}
-      </Section>
+      <div className="grid lg:grid-cols-2 gap-6 items-start">
+        <div className="space-y-6">
+          <Section title="GAMEPLAY">
+            <Choice
+              label="Battle speed"
+              hint="How fast attacks and enemy turns play out."
+              value={settings.battleSpeed}
+              options={[
+                [1, "×1"],
+                [2, "×2"],
+                [3, "×3"],
+              ]}
+              onChange={(v) => update({ battleSpeed: v as Settings["battleSpeed"] })}
+            />
+            <Toggle
+              label="Start battles on Auto"
+              hint="Your team fights by itself; you can still switch Auto off in battle."
+              on={settings.autoBattle}
+              onChange={(v) => update({ autoBattle: v })}
+            />
+            <Toggle
+              label="Ask before Summon ×10"
+              hint="Shows how many gems you will have left before spending."
+              on={settings.confirmBigSummon}
+              onChange={(v) => update({ confirmBigSummon: v })}
+            />
+          </Section>
+
+          <Section title="DISPLAY">
+            <Toggle
+              label="Damage numbers"
+              hint="Damage and heal amounts in battle. KO, STUN and BLOCK always show."
+              on={settings.damageNumbers}
+              onChange={(v) => update({ damageNumbers: v })}
+            />
+            <Toggle
+              label="Reduce motion"
+              hint="Stops bobbing, shaking, drifting leaves and flashing effects."
+              on={settings.reduceMotion}
+              onChange={(v) => update({ reduceMotion: v })}
+            />
+            <Toggle
+              label="Large text"
+              hint="Bigger text in menus and the phone battle. The home lobby and the PC battle already fit your window."
+              on={settings.largeText}
+              onChange={(v) => update({ largeText: v })}
+            />
+            <button className="text-muted underline underline-offset-4" onClick={resetAll}>
+              Reset settings to default
+            </button>
+          </Section>
+          <p className="text-muted text-base">Settings are saved on this device.</p>
+        </div>
+
+        <div className="space-y-6">
+          <Section title="ACCOUNT" id="account">
+            {mode === "offline" ? (
+              <p className="text-muted">Offline mode: your progress is saved in this browser only.</p>
+            ) : player.isGuest ? (
+              <GuestAccount
+                progress={{ characters: player.roster.length, gems: player.gems, stages: player.clearedStages.length }}
+                fresh={player.roster.length <= 1 && player.gems === STARTING_GEMS && player.clearedStages.length === 0}
+              />
+            ) : (
+              <SignedIn username={player.username ?? ""} />
+            )}
+          </Section>
+
+          {showAdmin && (
+            <Section title="ADMIN">
+              <p className="text-muted">Edit characters, banners and lobby art. Needs the admin email login.</p>
+              <Link href="/admin" className="pixel-btn secondary inline-flex items-center gap-3">
+                <PixelIcon name="admin" className="w-6 h-6" />
+                Open admin
+              </Link>
+            </Section>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
@@ -72,11 +144,71 @@ function SignedIn({ username }: { username: string }) {
   );
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({ title, id, children }: { title: string; id?: string; children: React.ReactNode }) {
   return (
-    <section className="pixel-panel p-5 space-y-5">
+    <section id={id} className="pixel-panel p-5 space-y-5 scroll-mt-24">
       <h2 className="font-pixel text-xs text-ssr">{title}</h2>
       {children}
     </section>
+  );
+}
+
+function Toggle({ label, hint, on, onChange }: { label: string; hint: string; on: boolean; onChange(v: boolean): void }) {
+  return (
+    <div className="flex items-center justify-between gap-4">
+      <div>
+        <p className="leading-tight">{label}</p>
+        <p className="text-muted text-base leading-tight">{hint}</p>
+      </div>
+      <button
+        role="switch"
+        aria-checked={on}
+        aria-label={label}
+        onClick={() => onChange(!on)}
+        className={`shrink-0 w-16 h-9 relative shadow-[0_0_0_3px_#0b0a14] ${on ? "bg-hp/80" : "bg-ink"}`}
+      >
+        <span
+          className={`absolute top-1 h-7 w-7 bg-text shadow-[inset_0_-3px_0_#0000004d] transition-[left] duration-100 ${
+            on ? "left-8" : "left-1"
+          }`}
+        />
+      </button>
+    </div>
+  );
+}
+
+function Choice<T extends number>({
+  label,
+  hint,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  hint: string;
+  value: T;
+  options: [T, string][];
+  onChange(v: T): void;
+}) {
+  return (
+    <div className="space-y-2">
+      <div>
+        <p className="leading-tight">{label}</p>
+        <p className="text-muted text-base leading-tight">{hint}</p>
+      </div>
+      <div className="flex gap-3" role="radiogroup" aria-label={label}>
+        {options.map(([v, text]) => (
+          <button
+            key={v}
+            role="radio"
+            aria-checked={value === v}
+            onClick={() => onChange(v)}
+            className={`pixel-btn ${value === v ? "gold" : "secondary"}`}
+          >
+            {text}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }

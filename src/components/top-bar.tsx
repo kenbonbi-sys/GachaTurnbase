@@ -4,14 +4,14 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useGame } from "@/lib/game-context";
 import { GemCount } from "./gem-count";
+import { PixelIcon } from "./pixel-icon";
 
 const NAV = [
   { href: "/gacha", label: "Summon" },
   { href: "/roster", label: "Collection" },
   { href: "/battle", label: "Battle" },
-  // The admin page only works with `npm run dev`, so the link is hidden in production.
-  ...(process.env.NODE_ENV === "development" ? [{ href: "/admin", label: "Admin" }] : []),
 ];
+// Admin now lives inside Settings (the gear at the top right).
 
 export function TopBar() {
   const { player, mode } = useGame();
@@ -34,7 +34,8 @@ export function TopBar() {
             </Link>
           ))}
         </nav>
-        <div className="ml-auto flex items-center gap-4">
+        {/* Right side, left to right: gems · player name (or GUEST) · settings gear */}
+        <div className="ml-auto flex items-center gap-3 sm:gap-4 min-w-0">
           {mode === "offline" && (
             <span
               className="font-pixel text-[0.5rem] text-energy border-2 border-energy px-2 py-1"
@@ -47,18 +48,29 @@ export function TopBar() {
           {player?.isGuest ? (
             <Link
               href="/settings"
-              className="font-pixel text-[0.55rem] text-text bg-crimson px-2 py-1 shadow-[0_0_0_2px_#0b0a14]"
+              className="font-pixel text-[0.55rem] text-text bg-crimson px-2 py-1 shadow-[0_0_0_2px_#0b0a14] shrink-0"
               title="Playing as a guest: register in Settings to keep your save"
             >
               GUEST
             </Link>
           ) : (
             player?.username && (
-              <Link href="/settings" className="font-pixel text-[0.55rem] text-text truncate max-w-[10rem]" title={player.username}>
+              <Link href="/settings" className="font-pixel text-[0.55rem] text-text truncate max-w-[6rem] sm:max-w-[10rem]" title={player.username}>
                 {player.username}
               </Link>
             )
           )}
+          <Link
+            href="/settings"
+            aria-label="Settings"
+            title="Settings"
+            aria-current={pathname.startsWith("/settings") ? "page" : undefined}
+            className={`shrink-0 grid place-items-center w-10 h-10 ${
+              pathname.startsWith("/settings") ? "bg-panel" : "opacity-80 hover:opacity-100"
+            }`}
+          >
+            <PixelIcon name="admin" className="w-7 h-7" />
+          </Link>
         </div>
       </div>
     </header>

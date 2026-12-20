@@ -83,7 +83,7 @@
 .exit {color:#ffa28c; font:700 .91em monospace;transform:scaleX(-1)}
 .menuIcon {width:.85em;height:.12em;background:currentColor;box-shadow:0 .27em,0 -.27em}
 .menu {position:absolute;inset:calc(var(--gap) + 4.3em) 0 auto;z-index:10; font-family:var(--font-pixel-body),monospace; font-size:20px}
-.arena .spell {position:absolute;z-index:4;left:50%;top:16%;translate:-50%;padding:.52em 1.2em;color:var(--gold);font-size:1.24em;pointer-events:none;animation:cast 450ms steps(5) both}
+.arena .spell {position:absolute;z-index:4;left:50%;top:16%;translate:-50%;padding:.52em 1.2em;color:var(--gold);font-size:1.24em;pointer-events:none;animation:cast calc(450ms / var(--speed, 1)) steps(5) both}
 @keyframes cast {from{opacity:0;scale:.85}25%,88%{opacity:1;scale:1}to{opacity:0}}
 /* Opposing rows have stable slots. Vital bars do not move with attacks. */
 .field {position:absolute;inset:auto 3.2% 28.8% 3.2%;display:flex;justify-content:space-between;align-items:end}
@@ -141,10 +141,10 @@
 .reserve > div {flex:1;min-width:0}
 .reserve[data-dead=true] > div > span:first-child {white-space:nowrap;font-size:.86em}
 .reserve .gauges {font-size:.63em;margin-top:.25em}
-.motion[data-cast="basic"] {animation:strike .34s steps(7) both}
-.motion[data-cast="skill"],.motion[data-cast="ultimate"] {animation:power .41s steps(6) both}
-.motion[data-hit=true] {animation:hit .3s .1s steps(6)}
-.motion[data-enter=true] {animation:enter .24s .13s steps(5) both}
+.motion[data-cast="basic"] {animation:strike calc(340ms / var(--speed, 1)) steps(7) both}
+.motion[data-cast="skill"],.motion[data-cast="ultimate"] {animation:power calc(410ms / var(--speed, 1)) steps(6) both}
+.motion[data-hit=true] {animation:hit calc(300ms / var(--speed, 1)) calc(100ms / var(--speed, 1)) steps(6)}
+.motion[data-enter=true] {animation:enter calc(240ms / var(--speed, 1)) calc(130ms / var(--speed, 1)) steps(5) both}
 @keyframes strike {
   18% {transform:translateX(calc(var(--direction) * -.72em))}
   46%,58% { transform:translateX(calc(var(--direction) * 2em)) skewX(calc(var(--direction) * -6deg));filter:drop-shadow(0 0 .34em #9cfaff)}
@@ -217,7 +217,7 @@
 .report li:first-child {color:var(--gold)}
 .report[data-open=false] li {white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 .end {display:grid;place-items:center;position:absolute;inset:0;background:#0e0829aa;z-index:12;
-  animation:show .25s .52s both}
+  animation:show calc(250ms / var(--speed, 1)) calc(520ms / var(--speed, 1)) both}
 @keyframes show {0%{opacity:0;visibility:hidden}to{opacity:1;visibility:visible}}
 .result {width:min(34em,92vw);max-height:92vh;overflow-y:auto;text-align:center;padding:1.6em}
 .result > img {width:4em;margin:auto}
@@ -232,7 +232,11 @@
 .result .buttons button {flex:1;font-size:1.22em;padding:.4em;background:#393158;box-shadow:inset 0 -.16em #271e49,0 0 0 var(--border) var(--line)}
 .result .buttons button.primary {color:#361525;text-shadow:none;background:linear-gradient(#ffce4b,#ff962b);
   box-shadow:inset 0 -.16em #cf5417,0 0 0 var(--border) #ffcb69}
+/* Keep these last: they must win over the animation rules above.
+   Same for the system setting and the in-game "Reduce motion" setting. */
 @media (prefers-reduced-motion:reduce) {
   .arena .motion,.motion > span,.arena .vitals::before,.arena .spell,.end {animation:none}
   .gauges i {transition:none}
 }
+:global(.reduce-motion) :is(.arena .motion,.motion > span,.arena .vitals::before,.arena .spell,.end) {animation:none}
+:global(.reduce-motion) .gauges i {transition:none}

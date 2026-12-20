@@ -146,11 +146,12 @@ body {
     transform: translateX(-28px);
   }
 }
+/* Battle animations follow the battle speed setting (--speed is set on the battle). */
 .anim-lunge-right {
-  animation: lunge-right 300ms steps(3);
+  animation: lunge-right calc(300ms / var(--speed, 1)) steps(3);
 }
 .anim-lunge-left {
-  animation: lunge-left 300ms steps(3);
+  animation: lunge-left calc(300ms / var(--speed, 1)) steps(3);
 }
 
 @keyframes hit-shake {
@@ -168,7 +169,7 @@ body {
   }
 }
 .anim-hit {
-  animation: hit-shake 300ms steps(4);
+  animation: hit-shake calc(300ms / var(--speed, 1)) steps(4);
 }
 
 @keyframes float-up {
@@ -182,7 +183,7 @@ body {
   }
 }
 .anim-float {
-  animation: float-up 900ms steps(8) forwards;
+  animation: float-up calc(900ms / var(--speed, 1)) steps(8) forwards;
 }
 
 @keyframes reveal {
@@ -298,4 +299,32 @@ body {
   .anim-idle {
     animation: none;
   }
+}
+
+/* In-game "Reduce motion" setting (class on <html>): same as the system setting above,
+   plus no hit shakes or lunges. State changes still show. */
+.reduce-motion :is(.anim-marquee, .anim-cloud-slow, .anim-cloud-fast, .anim-twinkle, .anim-idle, .anim-blink, .glow-ssr, .glow-ssr.glow-ur) {
+  animation: none;
+}
+.reduce-motion .glow-ssr {
+  box-shadow: 0 0 0 4px var(--color-ssr);
+}
+.reduce-motion .glow-ssr.glow-ur {
+  box-shadow: 0 0 0 4px #ff6f91, 0 0 0 8px #5ee7ff;
+}
+.reduce-motion :is(.anim-hit, .anim-lunge-left, .anim-lunge-right, .anim-reveal) {
+  animation-duration: 1ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .anim-hit,
+  .anim-lunge-left,
+  .anim-lunge-right {
+    animation-duration: 1ms;
+  }
+}
+
+/* In-game "Large text" setting: Tailwind sizes are in rem, so scaling the root scales menus.
+   The lobby and the PC battle scale with the window instead and are not affected. */
+html.large-text {
+  font-size: 112.5%;
 }

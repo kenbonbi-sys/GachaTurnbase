@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { type CSSProperties, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { DesktopBattle } from "./desktop-battle";
 import { desktopQuery, type Playback } from "./battle-display";
@@ -29,6 +29,7 @@ import { computeStars } from "@/game/progression";
 import type { OwnedCharacter, StageDef } from "@/game/types";
 import type { BattleReward } from "@/lib/api/types";
 import { useGame } from "@/lib/game-context";
+import { useSettings } from "@/lib/settings";
 
 const ENEMY_DELAY_MS = 750;
 const FX_MS = 450;
@@ -95,7 +96,10 @@ export function BattleScene({ stage, team, seed, onExit, onRetry, nextStage, onN
   const [playback, setPlayback] = useState<Playback>();
   const [state, setState] = useState<BattleState>(() => createBattle(team, stage, seed).state);
   const [targetUid, setTargetUid] = useState<string | null>(null);
-  const [auto, setAuto] = useState(false);
+  const { settings } = useSettings();
+  // Battle speed ×1/×2/×3 shortens every wait and (through --speed in CSS) every battle animation.
+  const speed = settings.battleSpeed;
+  const [auto, setAuto] = useState(settings.autoBattle);
   const [busy, setBusy] = useState(false);
   const [log, setLog] = useState<string[]>([]);
   const [floaters, setFloaters] = useState<Floater[]>([]);
@@ -114,7 +118,7 @@ export function BattleScene({ stage, team, seed, onExit, onRetry, nextStage, onN
     playEvents(state, events);
     setState(next);
     setBusy(true);
-    setTimeout(() => setBusy(false), FX_MS);
+    setTimeout(() => setBusy(false), FX_MS / speed);
   }
 
   function playEvents(before: BattleState, events: BattleEvent[]) {
@@ -131,7 +135,7 @@ export function BattleScene({ stage, team, seed, onExit, onRetry, nextStage, onN
           break;
         case "damage":
           hit.push(e.uid);
-          newFloaters.push({
+          if (settings.damageNumbers) newFloaters.push({
             id: floaterId.current++,
             uid: e.uid,
             text: `${e.amount}${e.crit ? "!" : ""}`,
@@ -139,7 +143,7 @@ export function BattleScene({ stage, team, seed, onExit, onRetry, nextStage, onN
           });
           break;
         case "heal":
-          newFloaters.push({ id: floaterId.current++, uid: e.uid, text: `+${e.amount}`, className: "text-hp" });
+          if (settings.damageNumbers) newFloaters.push({ id: floaterId.current++, uid: e.uid, text: `+${e.amount}`, className: "text-hp" });
           break;
         case "status":
           newFloaters.push({
@@ -178,16 +182,16 @@ export function BattleScene({ stage, team, seed, onExit, onRetry, nextStage, onN
     setFloaters((f) => [...f, ...newFloaters]);
     setFx({ attacker, hit });
     const ids = new Set(newFloaters.map((f) => f.id));
-    setTimeout(() => setFloaters((f) => f.filter((x) => !ids.has(x.id))), 900);
-    setTimeout(() => setFx({ hit: [] }), FX_MS);
+    setTimeout(() => setFloaters((f) => f.filter((x) => !ids.has(x.id))), 900 / speed);
+    setTimeout(() => setFx({ hit: [] }), FX_MS / speed);
   }
 
   // Retire transient art even when the player pauses or resizes between turns.
   useEffect(() => {
     if (!playback) return;
-    const timer = setTimeout(() => setPlayback(undefined), 900);
+    const timer = setTimeout(() => setPlayback(undefined), 900 / speed);
     return () => clearTimeout(timer);
-  }, [playback]);
+  }, [playback, speed]);
 
   // Enemy turns (and player turns in auto mode) are played by the AI.
   useEffect(() => {
@@ -196,7 +200,7 @@ export function BattleScene({ stage, team, seed, onExit, onRetry, nextStage, onN
     const t = setTimeout(() => {
       const action = chooseAiAction(state);
       apply(action.slot, action.targetUid);
-    }, ENEMY_DELAY_MS);
+    }, ENEMY_DELAY_MS / speed);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- apply is recreated every render
   }, [state, auto, busy]);
@@ -242,12 +246,13 @@ export function BattleScene({ stage, team, seed, onExit, onRetry, nextStage, onN
       <DesktopBattle state={state} stage={stage} playback={playback} auto={auto} busy={busy}
         targetUid={targetUid} rewards={wonPanel} log={log} setAuto={setAuto} onTarget={setTargetUid}
         apply={apply} onRetry={onRetry} onExit={onExit} retryDisabled={waiting}
+        speed={speed} amounts={settings.damageNumbers}
         next={goNext && nextStage ? { label: `Next: ${nextStage.id}`, disabled: waiting || leaving, onClick: goNext } : undefined} />
     );
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4" style={{ "--speed": speed } as CSSProperties}>
       <div className="flex items-center justify-between">
         <h1 className="font-pixel text-xs">
           <span className="text-ssr">{stage.id}</span> {stage.name}

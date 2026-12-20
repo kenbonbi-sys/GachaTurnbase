@@ -157,3 +157,4 @@
 @media (prefers-reduced-motion: reduce) {
   .hero img { animation: none; }
 }
+:global(.reduce-motion) .hero img { animation: none; }

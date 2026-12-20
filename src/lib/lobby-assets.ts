@@ -9,7 +9,7 @@ export const slots = {
   shop: "Shop",
   login: "Account",
   mail: "Mail",
-  admin: "Admin",
+  admin: "Settings",
   team: "Team",
   summon: "Summon",
   adventure: "Adventure",

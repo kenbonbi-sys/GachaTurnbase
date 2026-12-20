@@ -8,13 +8,16 @@ import { CHARACTERS, getCharacter } from "@/game/data/characters";
 import { bannerPool, tierOdds } from "@/game/gacha";
 import type { PullResult, Rarity } from "@/game/types";
 import { useGame } from "@/lib/game-context";
+import { useSettings } from "@/lib/settings";
 
 const RARITY_ORDER: Rarity[] = ["UR", "SSR", "SR", "R"];
 const formatPct = (n: number) => `${(n * 100).toFixed(2).replace(/\.?0+$/, "")}%`;
 
 export function GachaScreen() {
   const { player, pull } = useGame();
+  const { settings } = useSettings();
   const banner = BANNERS[0];
+  const [confirming, setConfirming] = useState(false);
   const [results, setResults] = useState<PullResult[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -29,7 +32,10 @@ export function GachaScreen() {
     return c && !c.hidden ? [c] : [];
   });
 
+  const cost10 = banner.costPerPull * 10;
+
   async function doPull(count: 1 | 10) {
+    setConfirming(false);
     setBusy(true);
     setError(null);
     try {
@@ -75,21 +81,44 @@ export function GachaScreen() {
             </li>
             <li>Duplicates add +5% stats</li>
           </ul>
-          <div className="flex flex-wrap gap-6 pt-2">
-            <PullButton
-              label="Summon ×1"
-              cost={banner.costPerPull}
-              disabled={busy || player.gems < banner.costPerPull}
-              onClick={() => void doPull(1)}
-            />
-            <PullButton
-              label="Summon ×10"
-              cost={banner.costPerPull * 10}
-              gold
-              disabled={busy || player.gems < banner.costPerPull * 10}
-              onClick={() => void doPull(10)}
-            />
-          </div>
+          {/* "Ask before Summon ×10" setting: show the gems left before spending. */}
+          {confirming ? (
+            <div
+              className="bg-ink/60 p-4 space-y-3"
+              role="alertdialog"
+              aria-label="Confirm summon"
+              onKeyDown={(e) => e.key === "Escape" && setConfirming(false)}
+            >
+              <p>
+                Spend <GemIcon size={12} /> {cost10.toLocaleString("en-US")} on 10 summons? You will have{" "}
+                <GemIcon size={12} /> {Math.max(0, player.gems - cost10).toLocaleString("en-US")} left.
+              </p>
+              <div className="flex flex-wrap gap-6">
+                <button className="pixel-btn gold" disabled={busy || player.gems < cost10} onClick={() => void doPull(10)} autoFocus>
+                  Summon ×10
+                </button>
+                <button className="pixel-btn secondary" onClick={() => setConfirming(false)}>
+                  Cancel
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-wrap gap-6 pt-2">
+              <PullButton
+                label="Summon ×1"
+                cost={banner.costPerPull}
+                disabled={busy || player.gems < banner.costPerPull}
+                onClick={() => void doPull(1)}
+              />
+              <PullButton
+                label="Summon ×10"
+                cost={cost10}
+                gold
+                disabled={busy || player.gems < cost10}
+                onClick={() => (settings.confirmBigSummon ? setConfirming(true) : void doPull(10))}
+              />
+            </div>
+          )}
           {error && <p className="text-crimson">{error}</p>}
         </div>
         <div className="flex items-end justify-center -mb-8">

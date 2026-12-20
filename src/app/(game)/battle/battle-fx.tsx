@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import { Sprite } from "@/components/sprite";
 import type { ArenaSlot } from "@/lib/lobby-assets";
-import type { Cue, Impact } from "./battle-display";
+import { type Cue, type Impact, isAmount } from "./battle-display";
 import f from "./effects.module.css";
 
 const paths: Record<Impact, string> = {
@@ -26,7 +26,7 @@ export function Atmosphere({ arena }: { arena: ArenaSlot }) {
   </div>;
 }
 
-export function ImpactFx({ cue }: { cue: Cue }) {
+export function ImpactFx({ cue, amounts = true }: { cue: Cue; amounts?: boolean }) {
   const kind = cue.ko ? "shatter" : cue.effect;
   return (
     <span aria-hidden className={f.effect} data-effect={kind}>
@@ -39,8 +39,8 @@ export function ImpactFx({ cue }: { cue: Cue }) {
           <i className={f.spark} key={i} style={{"--angle": 30 * i + "deg", "--reach": (i % 3 + 2) * 1.7 + "em"} as CSSProperties} />)}
       </>}
       <span className={f.amounts}>
-        {cue.numbers.map((n,i) => <b key={i} data-kind={n.kind}>{n.text}</b>)}
-        {cue.ko && <b data-kind="burn">KO</b>}
+        {cue.numbers.filter(n => amounts || !isAmount(n)).map((n,i) => <b key={i} data-kind={n.kind}>{n.text}</b>)}
+        {cue.ko && <b data-kind="ko">KO</b>}
       </span>
     </span>
   );
