@@ -16,8 +16,9 @@ const NAV = [
 export function TopBar() {
   const { player, mode } = useGame();
   const pathname = usePathname();
-  // Settings is a quiet page: no game links or gems, only the title (back to the lobby), the name and the gear.
-  const inSettings = pathname.startsWith("/settings");
+  // Settings and its Admin pages are quiet: no game links or gems, only the title (back to the lobby),
+  // the name and the gear.
+  const inSettings = pathname.startsWith("/settings") || pathname.startsWith("/admin");
 
   return (
     <header className="sticky top-0 z-20 bg-ink/90 backdrop-blur border-b-4 border-ink">
